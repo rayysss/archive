@@ -72,7 +72,7 @@ DB_PASS=
 
 SESSION_SECRET=ganti-dengan-string-acak-panjang
 
-ADMIN_PASSWORD=ocean-admin-2026
+ADMIN_PASSWORD=ganti-dengan-sandi-kuat
 ADMIN_SESSION_TTL_MINUTES=120
 
 TZ=Asia/Jakarta
@@ -106,7 +106,7 @@ Buka **http://localhost:3000**. Panel admin: **http://localhost:3000/admin**.
 ## Akun demo
 
 - **Mahasiswa**: tidak perlu akun. Isi identitas di halaman awal.
-- **Admin**: `ADMIN_PASSWORD` dari `.env` (contoh bawaan: `ocean-admin-2026`).
+- **Admin**: `ADMIN_PASSWORD` dari `.env` (sandi yang Anda tetapkan sendiri; nilai di `.env.example` hanya placeholder).
 
 Ganti kata sandi sebelum menampilkan aplikasi ke publik.
 
@@ -125,8 +125,28 @@ Ganti kata sandi sebelum menampilkan aplikasi ke publik.
 | `npm run db:reset` | Menghapus dan membuat ulang seluruh tabel. |
 | `npm test` | Smoke test end-to-end (server harus sudah hidup). |
 | `npm run visual` | Screenshot alur utama desktop/mobile dengan Chrome. |
+| `npm run publish` | Salin folder `ocean/` ke repo archive lalu commit dan push. |
 
 **Penting:** setiap kali menambah atau mengubah class Tailwind di `views/` atau `public/js/`, jalankan `npm run build`. Tanpa itu class baru tidak ada di `public/css/app.css`.
+
+---
+
+## Publikasi ke repo archive
+
+Repo `archive` menyimpan proyek ini sebagai satu folder. Push hanya menyentuh folder `ocean/` — berkas di luar folder itu tidak pernah ikut.
+
+```powershell
+npm run publish
+npm run publish -- "pesan commit kustom"
+```
+
+Cara kerjanya:
+
+1. Menyalin folder proyek ini ke `~/archive-repo/ocean` (dibuat otomatis dengan `git clone` pada pemakaian pertama).
+2. Menyalin **tanpa** `.env`, `node_modules/`, `backups/`, berkas `.log`, dan PDF hasil generate.
+3. Melakukan commit dan push ke branch `main` di `https://github.com/rayysss/archive.git`.
+
+Lokasi salinan bisa diubah lewat variabel `OCEAN_ARCHIVE_DIR`, dan branch lewat `OCEAN_ARCHIVE_BRANCH`. Jika push ditolak karena riwayat remote berubah, jalankan `git -C ~/archive-repo pull --rebase` lalu ulangi.
 
 ---
 

@@ -14,7 +14,8 @@
     "css:build": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --minify",
     "css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --watch",
     "test": "node tests/smoke.mjs",
-    "visual": "node tools/visual-check.mjs"
+    "visual": "node tools/visual-check.mjs",
+    "publish": "node tools/publish-archive.mjs"
   },
   "engines": {
     "node": ">=20"

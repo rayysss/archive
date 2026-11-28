@@ -117,7 +117,7 @@ export function statusLabel(status) {
 }
 
 export function matchLabel(type) {
-  return type === 'exact_material' ? 'Exact Material Match' : 'Accepted Offer';
+  return type === 'exact_material' ? 'Materi persis sama' : 'Tawaran diterima';
 }
 
 export function quizScoreTone(score) {
@@ -131,4 +131,22 @@ export function quizScoreTone(score) {
     return 'ok';
   }
   return 'low';
+}
+
+export function formatFileSize(bytes) {
+  const value = Number(bytes);
+
+  if (!Number.isFinite(value) || value <= 0) {
+    return '';
+  }
+
+  if (value < 1024) {
+    return `${value} B`;
+  }
+
+  if (value < 1024 * 1024) {
+    return `${(value / 1024).toFixed(1).replace('.', ',')} KB`;
+  }
+
+  return `${(value / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }

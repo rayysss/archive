@@ -1,5 +1,5 @@
-import { config } from '../config.js';
-import { logger } from '../lib/logger.js';
+import { config } from '../config/index.js';
+import { logger } from '../utils/logger.js';
 
 const STOPWORDS = new Set([
   'yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'dengan', 'pada', 'ini', 'itu', 'saya', 'aku',
@@ -349,7 +349,7 @@ async function generateWithAi({ material, skillLevel, questionType, goal, count 
   const userPrompt = [
     `Judul materi: ${material.title}`,
     `Mata kuliah: ${material.course_name} (${material.course_code}), pertemuan ${material.meeting_number}`,
-    `Level: ${level?.label ?? skillLevel} — ${level?.description ?? ''}`,
+    `Level: ${level?.label ?? skillLevel}. ${level?.description ?? ''}`,
     `Jenis soal: ${type?.label ?? questionType}`,
     `Tujuan belajar pengguna: ${goal || 'tidak disebutkan, gunakan cakupan materi secara seimbang'}`,
     `Jumlah soal: ${count}`,

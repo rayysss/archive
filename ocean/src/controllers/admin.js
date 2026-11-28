@@ -1,15 +1,14 @@
-import { one } from '../db.js';
-import { config } from '../config.js';
-import { AppError } from '../lib/errors.js';
-import { renderAdminPage, renderError } from '../lib/render.js';
-import { parseId, parsePage } from '../lib/parse.js';
+import { one } from '../config/database.js';
+import { config } from '../config/index.js';
+import { AppError } from '../utils/errors.js';
+import { renderAdminPage, renderError } from '../utils/render.js';
+import { parseId, parsePage } from '../utils/parse.js';
 import {
   isAdmin,
   verifyAdminPassword,
   markAdminSession,
   clearAdminSession,
-} from '../middleware/auth.js';
-import { invalidateAcademicCache } from '../services/catalog.js';
+} from '../middlewares/auth.js';
 import {
   listMaterials,
   getAdminMaterial,
@@ -27,10 +26,21 @@ import {
 } from '../services/courses.js';
 import { validateMaterialInput } from '../validators/material.js';
 import { validateCourseInput } from '../validators/course.js';
+import { savePdf, removeStoredFile } from '../services/uploads.js';
 
 function safeNext(value) {
   const next = String(value ?? '');
-  return next.startsWith('/admin') && !next.startsWith('//') ? next : '/admin';
+  const isAdminPath = next === '/admin'
+    || next.startsWith('/admin/')
+    || next.startsWith('/admin?');
+
+  // Tolak backslash dan karakter kontrol: browser dapat menormalkannya
+  // menjadi //host sehingga membuka open redirect.
+  if (!isAdminPath || next.startsWith('//') || next.includes('\\') || /[\r\n]/.test(next)) {
+    return '/admin';
+  }
+
+  return next;
 }
 
 function buildQuery(params) {
@@ -68,7 +78,6 @@ function materialValues(material) {
       title: '',
       cheatSheetMd: '',
       fullContentMd: '',
-      fileUrl: '',
     };
   }
 
@@ -78,14 +87,12 @@ function materialValues(material) {
     title: material.title,
     cheatSheetMd: material.cheat_sheet_md,
     fullContentMd: material.full_content_md,
-    fileUrl: material.file_url ?? '',
   };
 }
 
 function courseValues(course) {
   if (!course) {
     return {
-      faculty: '',
       major: '',
       semester: '',
       courseCode: '',
@@ -95,7 +102,6 @@ function courseValues(course) {
   }
 
   return {
-    faculty: course.faculty,
     major: course.major,
     semester: course.semester,
     courseCode: course.course_code,
@@ -120,6 +126,7 @@ async function renderMaterialForm(res, { mode, material = null, values, errors, 
     values,
     errors,
     courses,
+    uploadMaxMb: config.upload.maxMb,
   });
 }
 
@@ -164,7 +171,13 @@ export async function adminLogin(req, res) {
 export function adminLogout(req, res) {
   clearAdminSession(req);
   req.flash('success', 'Sesi admin berakhir.');
-  res.redirect('/admin/login');
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+  // Pastikan perubahan sesi tersimpan sebelum redirect agar tombol Back
+  // tidak membuka panel admin dari cache.
+  req.session.save(() => {
+    res.redirect('/admin/login');
+  });
 }
 
 export async function adminDashboard(req, res) {
@@ -255,6 +268,10 @@ export async function adminCreateMaterial(req, res) {
   const { values, errors, valid } = validateMaterialInput(req.body);
   const courses = await listCourseOptions();
 
+  if (req.uploadError) {
+    errors.file = req.uploadError;
+  }
+
   if (valid && !courses.some((course) => Number(course.id) === Number(values.courseId))) {
     errors.courseId = 'Mata kuliah yang dipilih tidak ditemukan.';
   }
@@ -269,11 +286,35 @@ export async function adminCreateMaterial(req, res) {
     return;
   }
 
+  let saved = null;
+
   try {
-    await createMaterial(values);
+    if (req.file) {
+      saved = await savePdf(req.file);
+    }
+  } catch (error) {
+    if (error instanceof AppError) {
+      await renderMaterialForm(res, {
+        mode: 'create',
+        values,
+        errors: { file: error.message },
+        status: 422,
+      });
+      return;
+    }
+
+    throw error;
+  }
+
+  try {
+    await createMaterial(values, saved);
     req.flash('success', 'Materi berhasil ditambahkan.');
     res.redirect(buildQuery({ q: values.title }) ? `/admin/materials${buildQuery({ q: values.title })}` : '/admin/materials');
   } catch (error) {
+    if (saved) {
+      await removeStoredFile(saved.fileUrl);
+    }
+
     if (isDuplicate(error)) {
       await renderMaterialForm(res, {
         mode: 'create',
@@ -305,6 +346,11 @@ export async function adminUpdateMaterial(req, res) {
 
   const { values, errors, valid } = validateMaterialInput(req.body);
   const courses = await listCourseOptions();
+  const removeFile = req.body.removeFile === '1';
+
+  if (req.uploadError) {
+    errors.file = req.uploadError;
+  }
 
   if (valid && !courses.some((course) => Number(course.id) === Number(values.courseId))) {
     errors.courseId = 'Mata kuliah yang dipilih tidak ditemukan.';
@@ -321,11 +367,37 @@ export async function adminUpdateMaterial(req, res) {
     return;
   }
 
+  let saved = null;
+
   try {
-    await updateMaterial(id, values);
-    req.flash('success', 'Perubahan materi berhasil disimpan.');
-    res.redirect('/admin/materials');
+    if (req.file) {
+      saved = await savePdf(req.file);
+    }
   } catch (error) {
+    if (error instanceof AppError) {
+      await renderMaterialForm(res, {
+        mode: 'edit',
+        material,
+        values,
+        errors: { file: error.message },
+        status: 422,
+      });
+      return;
+    }
+
+    throw error;
+  }
+
+  const fileChange = saved ? saved : (removeFile ? null : undefined);
+
+  try {
+    await updateMaterial(id, values, fileChange);
+    req.flash('success', 'Perubahan materi berhasil disimpan.');
+  } catch (error) {
+    if (saved) {
+      await removeStoredFile(saved.fileUrl);
+    }
+
     if (isDuplicate(error)) {
       await renderMaterialForm(res, {
         mode: 'edit',
@@ -339,6 +411,12 @@ export async function adminUpdateMaterial(req, res) {
 
     throw error;
   }
+
+  if (material.file_url && fileChange !== undefined) {
+    await removeStoredFile(material.file_url);
+  }
+
+  res.redirect('/admin/materials');
 }
 
 export async function adminDeleteMaterial(req, res) {
@@ -352,6 +430,11 @@ export async function adminDeleteMaterial(req, res) {
 
   try {
     const material = await deleteMaterial(id);
+
+    if (material.file_url) {
+      await removeStoredFile(material.file_url);
+    }
+
     req.flash('success', `Materi "${material.title}" berhasil dihapus.`);
   } catch (error) {
     if (error instanceof AppError) {
@@ -430,7 +513,6 @@ export async function adminCreateCourse(req, res) {
 
   try {
     await createCourse(values);
-    invalidateAcademicCache();
     req.flash('success', 'Mata kuliah berhasil ditambahkan.');
     res.redirect('/admin/courses');
   } catch (error) {
@@ -442,7 +524,7 @@ export async function adminCreateCourse(req, res) {
         mode: 'create',
         course: null,
         values,
-        errors: { courseName: 'Mata kuliah dengan fakultas, prodi, semester, dan nama yang sama sudah ada.' },
+        errors: { courseName: 'Mata kuliah dengan prodi, semester, dan nama yang sama sudah ada.' },
       });
       return;
     }
@@ -483,7 +565,6 @@ export async function adminUpdateCourse(req, res) {
 
   try {
     await updateCourse(id, values);
-    invalidateAcademicCache();
     req.flash('success', 'Perubahan mata kuliah berhasil disimpan.');
     res.redirect('/admin/courses');
   } catch (error) {
@@ -495,7 +576,7 @@ export async function adminUpdateCourse(req, res) {
         mode: 'edit',
         course,
         values,
-        errors: { courseName: 'Mata kuliah dengan fakultas, prodi, semester, dan nama yang sama sudah ada.' },
+        errors: { courseName: 'Mata kuliah dengan prodi, semester, dan nama yang sama sudah ada.' },
       });
       return;
     }
@@ -515,7 +596,6 @@ export async function adminDeleteCourse(req, res) {
 
   try {
     const course = await deleteCourse(id);
-    invalidateAcademicCache();
     req.flash('success', `Mata kuliah ${course.course_code} berhasil dihapus.`);
   } catch (error) {
     if (error instanceof AppError) {

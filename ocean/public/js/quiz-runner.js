@@ -40,8 +40,8 @@ if (dataNode) {
     const correct = feedback.correct;
     feedbackEl.className = `mt-5 rounded-xl border px-4 py-3.5 text-[12.5px] leading-relaxed ${
       correct
-        ? 'border-aqua/50 bg-aqua-soft text-[#256B70]'
-        : 'border-blush bg-blush-soft text-[#6B3F3C]'
+        ? 'border-aqua/50 bg-aqua-soft text-action-hover'
+        : 'border-coral bg-coral-soft text-coral-hover'
     }`;
 
     const head = document.createElement('p');
@@ -70,10 +70,10 @@ if (dataNode) {
       const key = button.dataset.option;
 
       if (key === correctAnswer) {
-        button.className = `${baseOptionClass} border-[#0B7A85] bg-aqua-soft disabled:opacity-100`;
+        button.className = `${baseOptionClass} border-action bg-aqua-soft disabled:opacity-100`;
         button.querySelector('span')?.classList.add('bg-white');
       } else if (key === choice) {
-        button.className = `${baseOptionClass} border-[#B07976] bg-blush-soft disabled:opacity-100`;
+        button.className = `${baseOptionClass} border-[#C14226] bg-coral-soft disabled:opacity-100`;
         button.querySelector('span')?.classList.add('bg-white');
       } else {
         button.classList.add('opacity-60');

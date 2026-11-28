@@ -1,42 +1,13 @@
-import { query, one } from '../db.js';
-import { stripMarkdown } from '../lib/markdown.js';
+import { query, one } from '../config/database.js';
+import { stripMarkdown } from '../utils/markdown.js';
+import { PRODI_OPTIONS, isKnownProdi } from '../config/index.js';
 
-let academicCache = null;
-let academicCacheAt = 0;
-
-export async function getAcademicOptions(force = false) {
-  if (!force && academicCache && Date.now() - academicCacheAt < 60_000) {
-    return academicCache;
-  }
-
-  const rows = await query(
-    `SELECT DISTINCT faculty, major FROM courses ORDER BY faculty ASC, major ASC`
-  );
-
-  const faculties = [];
-
-  for (const row of rows) {
-    let faculty = faculties.find((item) => item.name === row.faculty);
-
-    if (!faculty) {
-      faculty = { name: row.faculty, majors: [] };
-      faculties.push(faculty);
-    }
-
-    if (!faculty.majors.includes(row.major)) {
-      faculty.majors.push(row.major);
-    }
-  }
-
-  academicCache = { faculties };
-  academicCacheAt = Date.now();
-
-  return academicCache;
-}
-
-export function invalidateAcademicCache() {
-  academicCache = null;
-  academicCacheAt = 0;
+/**
+ * Opsi akademik selalu berasal dari konstanta resmi, bukan dari isi tabel.
+ * Dengan begitu prodi di luar kurasi tidak pernah muncul di antarmuka.
+ */
+export async function getAcademicOptions() {
+  return { prodi: PRODI_OPTIONS };
 }
 
 export async function getCatalog() {
@@ -58,17 +29,22 @@ export async function getCatalog() {
   return { courses, materials };
 }
 
-export async function getCourses() {
-  return query(
-    `SELECT id, faculty, major, semester, course_code, course_name, lecturer_name
-       FROM courses
-      ORDER BY faculty ASC, major ASC, semester ASC, course_name ASC`
-  );
-}
-
 export async function browseMaterials(filters = {}) {
   const clauses = [];
   const params = [];
+
+  const majorFilter = String(filters.major ?? '').trim();
+  const facultyFilter = String(filters.faculty ?? '').trim();
+
+  // Nilai di luar kurasi tidak boleh membuka data prodi lain.
+  if (majorFilter && !isKnownProdi(majorFilter)) {
+    return [];
+  }
+
+  const knownFaculty = !facultyFilter || PRODI_OPTIONS.some((item) => item.faculty === facultyFilter);
+  if (!knownFaculty) {
+    return [];
+  }
 
   const add = (column, value) => {
     if (value === undefined || value === null || value === '') {
@@ -78,8 +54,8 @@ export async function browseMaterials(filters = {}) {
     params.push(value);
   };
 
-  add('c.faculty', filters.faculty);
-  add('c.major', filters.major);
+  add('c.faculty', facultyFilter);
+  add('c.major', majorFilter);
   add('c.semester', Number(filters.semester) || null);
   add('c.id', Number(filters.courseId) || null);
   add('m.id', Number(filters.materialId) || null);

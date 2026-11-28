@@ -6,12 +6,12 @@ import compression from 'compression';
 import pageRoutes from './routes/pages.js';
 import apiRoutes from './routes/api.js';
 import adminRoutes from './routes/admin.js';
-import { config } from './config.js';
-import { contextMiddleware } from './middleware/context.js';
-import { createSessionMiddleware } from './lib/session.js';
-import { pageErrorHandler, apiErrorHandler } from './middleware/errors.js';
-import { renderError } from './lib/render.js';
-import { wrap } from './lib/handler.js';
+import { config } from './config/index.js';
+import { contextMiddleware, apiNotFound } from './middlewares/context.js';
+import { createSessionMiddleware } from './utils/session.js';
+import { pageErrorHandler, apiErrorHandler } from './middlewares/errors.js';
+import { renderError } from './utils/render.js';
+import { wrap } from './utils/handler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -46,9 +46,7 @@ export function createApp() {
   app.use('/admin', adminRoutes);
   app.use('/', pageRoutes);
 
-  app.use('/api', (req, res) => {
-    res.status(404).json({ error: 'Endpoint tidak ditemukan.' });
-  });
+  app.use('/api', apiNotFound);
 
   app.use(wrap(async (req, res) => {
     await renderError(res, 404, 'Halaman yang kamu cari tidak tersedia.');

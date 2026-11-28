@@ -9,7 +9,6 @@ export function validateMaterialInput(input) {
     title: clean(input.title),
     cheatSheetMd: clean(input.cheatSheetMd ?? input.cheat_sheet_md),
     fullContentMd: clean(input.fullContentMd ?? input.full_content_md),
-    fileUrl: clean(input.fileUrl ?? input.file_url),
   };
 
   const errors = {};
@@ -32,10 +31,6 @@ export function validateMaterialInput(input) {
 
   if (values.fullContentMd.length < 50 || values.fullContentMd.length > 200000) {
     errors.fullContentMd = 'Modul lengkap harus 50–200.000 karakter.';
-  }
-
-  if (values.fileUrl && !/^(\/files\/|https?:\/\/)/i.test(values.fileUrl)) {
-    errors.fileUrl = 'Lampiran harus diawali /files/ atau http(s)://.';
   }
 
   return { values, errors, valid: Object.keys(errors).length === 0 };

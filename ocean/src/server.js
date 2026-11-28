@@ -1,9 +1,9 @@
 import http from 'node:http';
 import { createApp } from './app.js';
-import { createSocketServer } from './socket.js';
-import { config, configWarnings } from './config.js';
-import { healthcheck, pool } from './db.js';
-import { logger } from './lib/logger.js';
+import { createSocketServer } from './sockets/index.js';
+import { config, configWarnings } from './config/index.js';
+import { healthcheck, pool } from './config/database.js';
+import { logger } from './utils/logger.js';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -76,7 +76,7 @@ async function start() {
 
 let shuttingDown = false;
 
-async function shutdown(signal) {
+async function shutdown(signal, exitCode = 0) {
   if (shuttingDown) {
     return;
   }
@@ -88,13 +88,26 @@ async function shutdown(signal) {
 
   server.close(async () => {
     await pool.end().catch(() => {});
-    process.exit(0);
+    process.exit(exitCode);
   });
 
-  setTimeout(() => process.exit(0), 5000).unref();
+  setTimeout(() => process.exit(exitCode), 5000).unref();
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
-start();
+// Jangan biarkan kegagalan tak tertangani mematikan proses tanpa jejak.
+process.on('unhandledRejection', (reason) => {
+  logger.error('[process] Promise ditolak tanpa penanganan:', reason);
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error('[process] Exception tak tertangkap:', error);
+  shutdown('uncaughtException', 1);
+});
+
+start().catch((error) => {
+  logger.error('[server] Gagal memulai aplikasi:', error);
+  shutdown('startup-failure', 1);
+});

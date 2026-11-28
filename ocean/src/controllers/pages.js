@@ -1,14 +1,46 @@
-import { config, semesterOptions } from '../config.js';
-import { renderPage, renderError } from '../lib/render.js';
-import { renderMarkdown, stripMarkdown } from '../lib/markdown.js';
+import { config, semesterOptions, isKnownProdi } from '../config/index.js';
+import { renderPage, renderError } from '../utils/render.js';
+import { renderMarkdown, stripMarkdown } from '../utils/markdown.js';
+import { AppError } from '../utils/errors.js';
+import { isValidToken } from '../utils/token.js';
+import { regenerateSession } from '../utils/session.js';
 import { getAcademicOptions, getCatalog, browseMaterials, getMaterial, relatedMaterials, featuredForUser, getStats } from '../services/catalog.js';
 import { getQuizSession, buildResult, listQuizSessions } from '../services/quizzes.js';
 import { listRoomSummaries, getRoomForUser } from '../services/rooms.js';
 import { publicQuestions } from '../services/quiz.js';
-import { parseId } from '../lib/parse.js';
+import { prepareTokenReset, findResetByToken, consumeTokenReset } from '../services/auth.js';
+import { buildResetUrl, sendTokenResetEmail } from '../services/mail.js';
+import { parseId } from '../utils/parse.js';
+
+function maskEmail(value) {
+  const email = String(value ?? '');
+  const at = email.indexOf('@');
+
+  if (at < 1) {
+    return '';
+  }
+
+  const local = email.slice(0, at);
+  const domain = email.slice(at);
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}${domain}`;
+}
+
+function readIdentity(body) {
+  return {
+    name: String(body.name ?? '').trim().replace(/\s+/g, ' '),
+    major: String(body.major ?? '').trim(),
+    semester: Number(body.semester),
+    email: String(body.email ?? '').trim(),
+  };
+}
 
 export async function welcomePage(req, res) {
-  if (req.currentUser) {
+  const wantsAdmin = req.query.role === 'admin';
+
+  // Mahasiswa yang sudah aktif diarahkan ke menu, kecuali sedang
+  // membuka tab admin secara eksplisit.
+  if (req.currentUser && !wantsAdmin) {
     res.redirect('/menu');
     return;
   }
@@ -16,10 +48,184 @@ export async function welcomePage(req, res) {
   const academic = await getAcademicOptions();
 
   await renderPage(res, 'welcome', {
-    pageTitle: 'Mulai belajar',
+    pageTitle: wantsAdmin ? 'Masuk panel admin' : 'Mulai belajar',
+    academic,
+    semesters: semesterOptions,
+    activeRole: wantsAdmin ? 'admin' : 'student',
+    adminConfigured: Boolean(config.admin.password),
+  });
+}
+
+export async function registerPage(req, res) {
+  if (req.currentUser) {
+    res.redirect('/menu');
+    return;
+  }
+
+  const academic = await getAcademicOptions();
+
+  await renderPage(res, 'register', {
+    pageTitle: 'Daftar akun',
     academic,
     semesters: semesterOptions,
   });
+}
+
+export async function forgotTokenPage(req, res) {
+  const academic = await getAcademicOptions();
+
+  await renderPage(res, 'forgot-token', {
+    pageTitle: 'Lupa token',
+    academic,
+    semesters: semesterOptions,
+    values: {},
+    errors: {},
+  });
+}
+
+export async function forgotTokenSubmit(req, res) {
+  const identity = readIdentity(req.body);
+  const errors = {};
+
+  if (identity.name.length < 2) errors.name = 'Masukkan nama sesuai saat mendaftar.';
+  if (!identity.major) errors.major = 'Pilih program studi.';
+  if (!identity.semester) errors.semester = 'Pilih semester.';
+  if (!identity.email) errors.email = 'Masukkan email yang terdaftar.';
+
+  if (Object.keys(errors).length > 0) {
+    const academic = await getAcademicOptions();
+    await renderPage(res, 'forgot-token', {
+      pageTitle: 'Lupa token',
+      academic,
+      semesters: semesterOptions,
+      values: identity,
+      errors,
+    }, { status: 422 });
+    return;
+  }
+
+  let result;
+
+  try {
+    result = await prepareTokenReset({
+      ...identity,
+      ip: req.ip,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      const academic = await getAcademicOptions();
+      await renderPage(res, 'forgot-token', {
+        pageTitle: 'Lupa token',
+        academic,
+        semesters: semesterOptions,
+        values: identity,
+        errors: { email: error.message },
+      }, { status: 422 });
+      return;
+    }
+
+    throw error;
+  }
+
+  if (result.user) {
+    const url = buildResetUrl(result.rawToken);
+    await sendTokenResetEmail({
+      to: result.requestedEmail,
+      name: result.user.name,
+      url,
+    });
+  }
+
+  // Pesan selalu sama agar keberadaan akun tidak mudah ditebak.
+  req.flash(
+    'success',
+    'Bila data cocok dengan akun terdaftar, tautan reset sudah dikirim ke email tersebut. Periksa juga terminal server bila SMTP belum diatur.'
+  );
+  res.redirect('/forgot-token');
+}
+
+export async function resetTokenPage(req, res) {
+  const token = String(req.query.token ?? '').trim();
+  const reset = token ? await findResetByToken(token) : null;
+
+  if (!reset) {
+    await renderPage(res, 'reset-token', {
+      pageTitle: 'Ubah token',
+      valid: false,
+    }, { status: 400 });
+    return;
+  }
+
+  await renderPage(res, 'reset-token', {
+    pageTitle: 'Ubah token',
+    valid: true,
+    token,
+    maskedEmail: maskEmail(reset.email || reset.requested_email),
+    userName: reset.name,
+    errors: {},
+  });
+}
+
+export async function resetTokenSubmit(req, res) {
+  const token = String(req.body.token ?? '').trim();
+  const newToken = String(req.body.newToken ?? '').trim();
+  const confirmToken = String(req.body.confirmToken ?? '').trim();
+  const reset = token ? await findResetByToken(token) : null;
+
+  if (!reset) {
+    await renderPage(res, 'reset-token', {
+      pageTitle: 'Ubah token',
+      valid: false,
+    }, { status: 400 });
+    return;
+  }
+
+  const errors = {};
+
+  if (!isValidToken(newToken)) {
+    errors.newToken = 'Token baru harus tepat 6 digit angka.';
+  } else if (newToken !== confirmToken) {
+    errors.confirmToken = 'Konfirmasi token tidak sama.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    await renderPage(res, 'reset-token', {
+      pageTitle: 'Ubah token',
+      valid: true,
+      token,
+      maskedEmail: maskEmail(reset.email || reset.requested_email),
+      userName: reset.name,
+      errors,
+    }, { status: 422 });
+    return;
+  }
+
+  try {
+    await consumeTokenReset({ rawToken: token, newToken });
+  } catch (error) {
+    if (error instanceof AppError) {
+      await renderPage(res, 'reset-token', {
+        pageTitle: 'Ubah token',
+        valid: false,
+      }, { status: 400 });
+      return;
+    }
+
+    throw error;
+  }
+
+  const isAdmin = Boolean(req.session?.isAdmin);
+  const adminAt = req.session?.adminAt;
+
+  await regenerateSession(req);
+
+  if (isAdmin) {
+    req.session.isAdmin = true;
+    req.session.adminAt = adminAt;
+  }
+
+  req.flash('success', 'Token berhasil diubah. Masuk kembali memakai token baru.');
+  res.redirect('/');
 }
 
 export async function menuPage(req, res) {
@@ -45,9 +251,9 @@ export async function menuPage(req, res) {
 
 export async function materialsPage(req, res) {
   const catalog = await getCatalog();
+  const majorQuery = String(req.query.major ?? '').trim();
   const filters = {
-    faculty: String(req.query.faculty ?? ''),
-    major: String(req.query.major ?? ''),
+    major: isKnownProdi(majorQuery) ? majorQuery : '',
     semester: Number(req.query.semester) || '',
     courseId: Number(req.query.course) || '',
     materialId: Number(req.query.material) || '',
@@ -195,7 +401,6 @@ export async function partnerPage(req, res) {
     preselected: {
       courseId: course?.id ?? '',
       materialId: course ? preselectedMaterial : '',
-      faculty: course?.faculty ?? req.currentUser.faculty,
       major: course?.major ?? req.currentUser.major,
       semester: course?.semester ?? req.currentUser.semester,
     },
@@ -238,6 +443,12 @@ export async function roomPage(req, res) {
       userId: user.id,
       status: room.status,
       partnerName: partner?.name ?? 'Partner',
+      groupSize: Number(room.group_size),
+      memberCount: participants.length,
+      participants: participants.map((participant) => ({
+        id: Number(participant.id),
+        name: participant.name,
+      })),
     },
   });
 }

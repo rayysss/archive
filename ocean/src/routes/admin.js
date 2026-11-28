@@ -1,11 +1,19 @@
 import { Router } from 'express';
 import * as admin from '../controllers/admin.js';
-import { createRateLimiter, requireAdminPage, verifyCsrfPage } from '../middleware/auth.js';
-import { wrap } from '../lib/handler.js';
+import { createRateLimiter, requireAdminPage, verifyCsrfPage } from '../middlewares/auth.js';
+import { uploadPdf } from '../middlewares/uploadPdf.js';
+import { wrap } from '../utils/handler.js';
 
 const router = Router();
 
-const loginLimiter = createRateLimiter({ windowMs: 10 * 60_000, max: 12 });
+const loginLimiter = createRateLimiter({
+  scope: 'admin-login',
+  windowMs: 10 * 60_000,
+  max: 12,
+  // Login admin dibatasi per IP, bukan per pengguna, agar identitas
+  // mahasiswa baru tidak bisa dipakai untuk mengakali batas percobaan.
+  key: (req) => `ip:${req.ip}`,
+});
 
 // Publik: halaman login.
 router.get('/login', wrap(admin.adminLoginPage));
@@ -20,9 +28,9 @@ router.get('/', wrap(admin.adminDashboard));
 
 router.get('/materials', wrap(admin.adminMaterialsPage));
 router.get('/materials/new', wrap(admin.adminMaterialCreatePage));
-router.post('/materials', verifyCsrfPage, wrap(admin.adminCreateMaterial));
+router.post('/materials', uploadPdf, verifyCsrfPage, wrap(admin.adminCreateMaterial));
 router.get('/materials/:id/edit', wrap(admin.adminMaterialEditPage));
-router.post('/materials/:id', verifyCsrfPage, wrap(admin.adminUpdateMaterial));
+router.post('/materials/:id', uploadPdf, verifyCsrfPage, wrap(admin.adminUpdateMaterial));
 router.post('/materials/:id/delete', verifyCsrfPage, wrap(admin.adminDeleteMaterial));
 
 router.get('/courses', wrap(admin.adminCoursesPage));

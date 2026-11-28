@@ -22,10 +22,9 @@ function setBusy(button, busy) {
   }
 }
 
-// Konfirmasi sebelum hapus, sekaligus mencegah klik ganda.
+// Konfirmasi sebelum tindakan destruktif, sekaligus mencegah klik ganda.
 document.querySelectorAll('[data-confirm-form]').forEach((form) => {
-  form.addEventListener('submit', (event) => {
-    const message = form.dataset.confirm || 'Lanjutkan tindakan ini?';
+  form.addEventListener('submit', async (event) => {
     const button = form.querySelector('button[type="submit"]');
 
     if (button && button.disabled) {
@@ -33,12 +32,36 @@ document.querySelectorAll('[data-confirm-form]').forEach((form) => {
       return;
     }
 
-    if (!window.confirm(message)) {
-      event.preventDefault();
+    // Tahap kedua: formulir dikirim ulang setelah pengguna menyetujui.
+    if (form.dataset.confirmed === 'true') {
+      delete form.dataset.confirmed;
+      setBusy(button, true);
       return;
     }
 
-    setBusy(button, true);
+    event.preventDefault();
+
+    const ask = window.Ocean?.confirm
+      ? window.Ocean.confirm.bind(window.Ocean)
+      : (options) => Promise.resolve(window.confirm(options.message || 'Lanjutkan tindakan ini?'));
+
+    const confirmed = await ask({
+      title: form.dataset.confirmTitle || 'Konfirmasi tindakan',
+      message: form.dataset.confirm || 'Lanjutkan tindakan ini?',
+      confirmLabel: form.dataset.confirmAccept || 'Lanjutkan',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+    });
+
+    if (!confirmed) return;
+
+    form.dataset.confirmed = 'true';
+
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit(button);
+    } else {
+      form.submit();
+    }
   });
 });
 

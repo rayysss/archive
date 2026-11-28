@@ -1,34 +1,25 @@
 <div class="container-page py-8 lg:py-10">
   <header class="max-w-2xl">
-    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-aqua">Jalur 1 · Repositori</p>
+    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-action">Jalur 1 · Repositori</p>
     <h1 class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Materi dosen, rapi dan siap dibaca.</h1>
     <p class="mt-2 text-sm leading-relaxed text-slate">
-      Filter bertingkat dari fakultas sampai pertemuan. Setiap materi punya ringkasan 5 menit, modul lengkap, dan lampiran.
+      Filter prodi, semester, sampai pertemuan. Setiap materi punya ringkasan 5 menit, modul lengkap, dan lampiran.
     </p>
   </header>
 
   <form id="materials-filter" method="get" action="/materials" class="card mt-6 p-4 sm:p-5">
     <div class="flex items-center justify-between gap-3">
-      <p class="text-xs font-bold uppercase tracking-wide text-slate/80">Filter materi</p>
+      <p class="text-xs font-bold uppercase tracking-wide text-slate">Filter materi</p>
       <button type="button" data-reset-filter class="text-[11.5px] font-semibold text-action hover:text-action-hover">Reset</button>
     </div>
 
-    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <label for="filter-faculty" class="field-label">Fakultas</label>
-        <select id="filter-faculty" name="faculty" class="field">
-          <option value="">Semua fakultas</option>
-          <% catalog.courses.reduce(function (list, course) { if (!list.includes(course.faculty)) list.push(course.faculty); return list; }, []).forEach(function (faculty) { %>
-            <option value="<%= faculty %>" <%= filters.faculty === faculty ? 'selected' : '' %>><%= faculty %></option>
-          <% }) %>
-        </select>
-      </div>
+    <div class="mt-4 grid gap-3 sm:grid-cols-3">
       <div>
         <label for="filter-major" class="field-label">Program studi</label>
         <select id="filter-major" name="major" class="field">
           <option value="">Semua prodi</option>
-          <% catalog.courses.reduce(function (list, course) { if (!list.includes(course.major)) list.push(course.major); return list; }, []).forEach(function (major) { %>
-            <option value="<%= major %>" <%= filters.major === major ? 'selected' : '' %>><%= major %></option>
+          <% prodiOptions.forEach(function (prodi) { %>
+            <option value="<%= prodi.name %>" <%= filters.major === prodi.name ? 'selected' : '' %>><%= prodi.name %></option>
           <% }) %>
         </select>
       </div>
@@ -47,11 +38,10 @@
           <option value="">Semua mata kuliah</option>
           <% catalog.courses.forEach(function (course) { %>
             <option value="<%= course.id %>"
-              data-faculty="<%= course.faculty %>"
               data-major="<%= course.major %>"
               data-semester="<%= course.semester %>"
               <%= Number(filters.courseId) === Number(course.id) ? 'selected' : '' %>>
-              <%= course.course_code %> — <%= course.course_name %>
+              <%= course.course_code %> · <%= course.course_name %>
             </option>
           <% }) %>
         </select>
@@ -61,35 +51,35 @@
     <div class="mt-3 flex flex-col gap-2 sm:flex-row">
       <div class="relative flex-1">
         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-mist">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <%- icon('search', 'h-4 w-4') %>
         </span>
         <input id="filter-q" name="q" type="search" value="<%= filters.q %>" class="field pl-9" placeholder="Cari topik, misalnya: normalisasi atau subnetting">
       </div>
       <button type="submit" class="btn-primary sm:w-36">Cari materi</button>
     </div>
 
-    <div data-course-hint class="mt-2 hidden text-[11px] text-slate/70"></div>
+    <div data-course-hint class="mt-2 hidden text-[11px] text-slate"></div>
   </form>
 
   <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="text-sm font-bold text-ink"><%= materials.length %> materi ditemukan</h2>
-      <% if (filters.faculty || filters.major || filters.semester || filters.courseId || filters.q) { %>
+      <% if (filters.major || filters.semester || filters.courseId || filters.q) { %>
         <span class="badge bg-canvas text-slate">Filter aktif</span>
       <% } %>
     </div>
     <% if (selectedCourse) { %>
-      <a href="/partner?course_id=<%= selectedCourse.id %>" class="text-[11.5px] font-semibold text-action hover:text-action-hover">Cari partner untuk <%= selectedCourse.course_code %> →</a>
+      <a href="/partner?course_id=<%= selectedCourse.id %>" class="inline-flex items-center gap-1 text-[11.5px] font-semibold text-action hover:text-action-hover">Cari partner untuk <%= selectedCourse.course_code %> <%- icon('arrowRight', 'h-3 w-3') %></a>
     <% } %>
   </div>
 
   <% if (materials.length === 0) { %>
     <div class="card mt-4 px-6 py-14 text-center">
-      <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-aqua-soft text-aqua">
-        <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-aqua-soft text-action-hover">
+        <%- icon('search', 'h-6 w-6') %>
       </span>
       <p class="mt-3 text-sm font-semibold text-ink">Belum ada materi yang cocok.</p>
-      <p class="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate/80">Coba longgarkan filter fakultas atau semester, lalu cari lagi dengan kata kunci yang lebih umum.</p>
+      <p class="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate">Coba longgarkan filter prodi atau semester, lalu cari lagi dengan kata kunci yang lebih umum.</p>
       <a href="/materials" class="btn-outline mt-5">Lihat semua materi</a>
     </div>
   <% } else { %>
@@ -98,14 +88,14 @@
         <li class="card group flex flex-col p-5 transition hover:-translate-y-0.5 hover:border-aqua/40 hover:shadow-lift">
           <div class="flex items-start justify-between gap-2">
             <span class="badge-aqua">Pertemuan <%= material.meeting_number %></span>
-            <span class="text-[10.5px] font-semibold uppercase tracking-wide text-slate/60 sem-<%= material.semester %>">Sem <%= material.semester %></span>
+            <span class="text-[10.5px] font-semibold uppercase tracking-wide text-mist">Sem <%= material.semester %></span>
           </div>
           <a href="/materials/<%= material.id %>" class="mt-3 block">
             <h3 class="text-[15px] font-bold leading-snug text-ink group-hover:text-action"><%= material.title %></h3>
           </a>
-          <p class="mt-1 text-[11.5px] text-slate/80"><%= material.course_code %> · <%= material.course_name %></p>
-          <p class="mt-2 text-[11px] text-slate/65"><%= material.lecturer_name %></p>
-          <p class="mt-3 line-clamp-3 text-xs leading-relaxed text-slate/85"><%= material.excerpt %></p>
+          <p class="mt-1 text-[11.5px] text-slate"><%= material.course_code %> · <%= material.course_name %></p>
+          <p class="mt-2 text-[11px] text-mist"><%= material.lecturer_name %></p>
+          <p class="mt-3 line-clamp-3 text-xs leading-relaxed text-slate"><%= material.excerpt %></p>
           <div class="mt-auto flex items-center justify-between gap-2 pt-4">
             <a href="/materials/<%= material.id %>" class="text-[11.5px] font-semibold text-action">Baca materi</a>
             <a href="/quiz/setup?material_id=<%= material.id %>" class="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-semibold text-slate transition hover:border-aqua hover:bg-aqua-soft hover:text-ink">Kuis</a>

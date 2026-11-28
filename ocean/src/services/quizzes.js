@@ -1,5 +1,5 @@
-import { one, query, transaction } from '../db.js';
-import { AppError, assert } from '../lib/errors.js';
+import { one, query, transaction } from '../config/database.js';
+import { AppError, assert } from '../utils/errors.js';
 
 function parseJson(value, fallback) {
   if (value === null || value === undefined) {

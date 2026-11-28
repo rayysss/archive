@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ejs from 'ejs';
-import { config } from '../config.js';
+import { config, PRODI_OPTIONS, semesterOptions } from '../config/index.js';
 import { logger } from './logger.js';
 import {
   formatDate,
@@ -13,13 +13,16 @@ import {
   statusLabel,
   matchLabel,
   quizScoreTone,
+  formatFileSize,
 } from './format.js';
+import { icon } from './icons.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const viewsRoot = path.resolve(__dirname, '../../views');
 
 const scriptsByView = {
   welcome: ['/js/identity.js'],
+  register: ['/js/identity.js'],
   materials: ['/js/materials.js'],
   material: ['/js/material.js'],
   'quiz-setup': ['/js/quiz-setup.js'],
@@ -48,9 +51,13 @@ const baseLocals = {
   statusLabel,
   matchLabel,
   quizScoreTone,
+  formatFileSize,
+  icon,
   quizLevels: config.quiz.levels,
   quizTypes: config.quiz.types,
   quizCounts: config.quiz.counts,
+  prodiOptions: PRODI_OPTIONS,
+  semesterOptions,
 };
 
 function buildPageData(res, data) {
@@ -62,7 +69,7 @@ function buildPageData(res, data) {
   };
 }
 
-export async function renderPage(res, view, data = {}) {
+export async function renderPage(res, view, data = {}, options = {}) {
   const pageData = buildPageData(res, {
     ...data,
     scripts: data.scripts ?? scriptsByView[view] ?? [],
@@ -73,6 +80,10 @@ export async function renderPage(res, view, data = {}) {
     pageData,
     { async: true }
   );
+
+  if (options.status) {
+    res.status(options.status);
+  }
 
   res.render('layout', { ...pageData, body });
 }
@@ -102,12 +113,12 @@ function fatalHtml(status, message) {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kesalahan sistem · OceanStudy</title></head>
-    <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F7F6F2;color:#25535E;font-family:system-ui,sans-serif;padding:24px">
+    <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F7F4EC;color:#25535E;font-family:system-ui,sans-serif;padding:24px">
       <main style="max-width:520px;text-align:center">
-        <p style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#0B7A85;font-weight:700">${status}</p>
+        <p style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#0B7A74;font-weight:700">${status}</p>
         <h1 style="font-size:24px;margin:8px 0 10px">Halaman sedang tidak dapat dimuat</h1>
         <p style="color:#5A6B70;line-height:1.65;font-size:14px">${safeMessage}</p>
-        <p style="margin-top:24px"><a href="/" style="display:inline-block;background:#0B7A85;color:#fff;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px">Kembali ke beranda</a></p>
+        <p style="margin-top:24px"><a href="/" style="display:inline-block;background:#0B7A74;color:#fff;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px">Kembali ke beranda</a></p>
       </main>
     </body></html>`;
 }

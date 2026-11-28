@@ -1,11 +1,11 @@
-import { execute, one, query } from '../db.js';
-import { AppError, assert } from '../lib/errors.js';
+import { execute, one, query } from '../config/database.js';
+import { AppError, assert } from '../utils/errors.js';
 
 export async function getRoomForUser(roomId, userId) {
   const room = await one(
     `SELECT r.id, r.course_id, r.material_id, r.match_type, r.group_size, r.status,
             r.created_at, r.updated_at, r.ended_at,
-            c.faculty, c.major, c.semester, c.course_code, c.course_name, c.lecturer_name,
+            c.major, c.semester, c.course_code, c.course_name, c.lecturer_name,
             m.title AS material_title, m.meeting_number, m.cheat_sheet_md, m.file_url
        FROM study_rooms r
        JOIN room_participants rp ON rp.room_id = r.id AND rp.user_id = ?
@@ -49,6 +49,29 @@ export async function getRoomForUser(roomId, userId) {
     participants,
     partner: participants.find((participant) => Number(participant.id) !== Number(userId)) ?? null,
     messages,
+  };
+}
+
+export async function getRoomMemberSummary(roomId) {
+  const room = await one(
+    `SELECT id, group_size, status FROM study_rooms WHERE id = ? LIMIT 1`,
+    [roomId]
+  );
+
+  if (!room) {
+    return null;
+  }
+
+  const row = await one(
+    `SELECT COUNT(*) AS member_count FROM room_participants WHERE room_id = ?`,
+    [roomId]
+  );
+
+  return {
+    roomId: room.id,
+    count: Number(row?.member_count || 0),
+    capacity: Number(room.group_size),
+    status: room.status,
   };
 }
 

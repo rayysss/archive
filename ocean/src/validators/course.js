@@ -1,11 +1,16 @@
+import { semesterOptions, resolveAcademic } from '../config/index.js';
+
 function clean(value) {
   return String(value ?? '').trim().replace(/\s+/g, ' ');
 }
 
 export function validateCourseInput(input) {
+  const majorInput = clean(input.major);
+  const academic = resolveAcademic(majorInput);
+
   const values = {
-    faculty: clean(input.faculty),
-    major: clean(input.major),
+    faculty: academic?.faculty ?? '',
+    major: academic?.major ?? majorInput,
     semester: Number(input.semester),
     courseCode: clean(input.courseCode ?? input.course_code).toUpperCase(),
     courseName: clean(input.courseName ?? input.course_name),
@@ -14,16 +19,12 @@ export function validateCourseInput(input) {
 
   const errors = {};
 
-  if (values.faculty.length < 3 || values.faculty.length > 80) {
-    errors.faculty = 'Fakultas harus 3–80 karakter.';
+  if (!academic) {
+    errors.major = 'Program studi wajib Informatika atau Sistem Informasi.';
   }
 
-  if (values.major.length < 3 || values.major.length > 80) {
-    errors.major = 'Program studi harus 3–80 karakter.';
-  }
-
-  if (!Number.isInteger(values.semester) || values.semester < 1 || values.semester > 8) {
-    errors.semester = 'Semester harus 1–8.';
+  if (!semesterOptions.includes(values.semester)) {
+    errors.semester = 'Semester harus 1-7.';
   }
 
   if (!/^[A-Z0-9-]{2,20}$/.test(values.courseCode)) {

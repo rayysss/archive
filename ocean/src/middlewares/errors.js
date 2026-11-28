@@ -1,6 +1,6 @@
-import { AppError } from '../lib/errors.js';
-import { logger } from '../lib/logger.js';
-import { renderError, fatalHtml } from '../lib/render.js';
+import { AppError } from '../utils/errors.js';
+import { logger } from '../utils/logger.js';
+import { renderError, fatalHtml } from '../utils/render.js';
 
 export async function pageErrorHandler(error, req, res, next) {
   if (res.headersSent) {

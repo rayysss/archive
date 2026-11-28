@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { config } from '../config.js';
-import { renderError } from '../lib/render.js';
+import { config } from '../config/index.js';
+import { renderError } from '../utils/render.js';
 
 const attempts = new Map();
 
@@ -31,10 +31,12 @@ function cleanupAttempts() {
 const cleanupTimer = setInterval(cleanupAttempts, 10 * 60_000);
 cleanupTimer.unref?.();
 
-export function createRateLimiter({ windowMs = 60_000, max = 10, key = rateKey } = {}) {
+export function createRateLimiter({ scope = 'default', windowMs = 60_000, max = 10, key = rateKey } = {}) {
   return (req, res, next) => {
     const now = Date.now();
-    const bucketKey = key(req);
+    // Setiap limiter memakai namespace sendiri agar kuota satu endpoint
+    // tidak mengurangi kuota endpoint lain dari IP yang sama.
+    const bucketKey = `${scope}:${key(req)}`;
     const entry = attempts.get(bucketKey);
 
     if (!entry || entry.resetAt <= now) {
@@ -59,7 +61,7 @@ export function createRateLimiter({ windowMs = 60_000, max = 10, key = rateKey }
     }
 
     req.flash('error', `Terlalu banyak percobaan. Coba lagi dalam ${retryAfter} detik.`);
-    res.redirect('/admin/login');
+    res.redirect(`${req.baseUrl || ''}${req.path || '/'}`);
   };
 }
 
@@ -88,9 +90,28 @@ export function isAdmin(req) {
 }
 
 export async function markAdminSession(req) {
+  // Simpan sesi mahasiswa yang mungkin aktif di browser yang sama.
+  const studentUserId = req.session?.userId;
+  const studentReturnTo = req.session?.returnTo;
+  const pendingFlash = Array.isArray(req.session?.flash) ? req.session.flash : [];
+
   await new Promise((resolve, reject) => {
     req.session.regenerate((error) => (error ? reject(error) : resolve()));
   });
+
+  // Regenerate memutar ID sesi untuk mencegah session fixation, lalu
+  // mengembalikan identitas mahasiswa agar tidak ikut terhapus.
+  if (studentUserId) {
+    req.session.userId = studentUserId;
+  }
+
+  if (studentReturnTo) {
+    req.session.returnTo = studentReturnTo;
+  }
+
+  if (pendingFlash.length > 0) {
+    req.session.flash = pendingFlash;
+  }
 
   req.session.isAdmin = true;
   req.session.adminAt = Date.now();

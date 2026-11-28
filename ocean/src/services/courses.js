@@ -1,5 +1,5 @@
-import { execute, one, query } from '../db.js';
-import { AppError, assert } from '../lib/errors.js';
+import { execute, one, query } from '../config/database.js';
+import { AppError, assert } from '../utils/errors.js';
 
 export async function listCourses({ q = '' } = {}) {
   const search = String(q ?? '').trim();
@@ -7,9 +7,9 @@ export async function listCourses({ q = '' } = {}) {
 
   let where = '';
   if (search) {
-    where = `WHERE (c.faculty LIKE ? OR c.major LIKE ? OR c.course_code LIKE ? OR c.course_name LIKE ? OR c.lecturer_name LIKE ?)`;
+    where = `WHERE (c.major LIKE ? OR c.course_code LIKE ? OR c.course_name LIKE ? OR c.lecturer_name LIKE ?)`;
     const like = `%${search}%`;
-    params.push(like, like, like, like, like);
+    params.push(like, like, like, like);
   }
 
   return query(

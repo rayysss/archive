@@ -14,6 +14,8 @@ const OUT_DIR = process.env.SHOT_DIR || path.join(process.env.TEMP || '.', 'ocea
 const CHROME_PATH =
   process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'ocean-admin-2026';
+const RUN_ID = Date.now().toString().slice(-6);
+const TEST_TOKEN = '482910';
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -21,23 +23,38 @@ const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: t
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const problems = [];
 
+async function open(target, url) {
+  // Font eksternal kadang lambat; jangan biarkan event `load` menahan navigasi.
+  await target.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+}
+
 async function attachDiagnostics(page, label) {
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
 
     const text = message.text();
+    const url = message.location?.().url || '';
 
     // Halaman uji 404 memang memicu satu resource error; abaikan.
     if (text.includes('404') && page.url().includes('999999')) return;
 
-    problems.push(`${label} console: ${text}`);
+    // Gangguan jaringan saat memuat font eksternal bukan cacat aplikasi.
+    const externalNetworkNoise = /net::ERR_/.test(text)
+      && /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url);
+
+    if (externalNetworkNoise) {
+      console.log('abaikan resource eksternal:', url);
+      return;
+    }
+
+    problems.push(`${label} console: ${text}${url ? ` (${url})` : ''}`);
   });
   page.on('pageerror', (error) => problems.push(`${label} pageerror: ${error.message}`));
 }
 
 async function shot(page, name, fullPage = false) {
-  await page.waitForLoadState('networkidle').catch(() => {});
-  await page.waitForTimeout(350);
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(250);
   await page.screenshot({ path: path.join(OUT_DIR, `${name}.png`), fullPage });
   console.log('shot', name);
 }
@@ -55,44 +72,51 @@ const page = await context.newPage();
 attachDiagnostics(page, 'desktop');
 
 await step('welcome', async () => {
-  await page.goto(`${BASE_URL}/`);
+  await open(page,`${BASE_URL}/`);
   await shot(page, 'desktop-welcome', true);
 });
 
-await step('identity', async () => {
-  await page.fill('#name', 'Visual Tester');
-  const faculty = await page.locator('#faculty option').nth(1).getAttribute('value');
-  await page.selectOption('#faculty', faculty);
-  const major = await page.locator('#major option').nth(1).getAttribute('value');
-  await page.selectOption('#major', major);
-  await page.click('input[name="semester"][value="3"] + span');
+await step('forgot-token', async () => {
+  await open(page,`${BASE_URL}/forgot-token`);
+  await shot(page, 'desktop-forgot-token', true);
+});
+
+await step('register', async () => {
+  await open(page,`${BASE_URL}/register`);
+  await page.fill('#register-name', `Visual ${RUN_ID}`);
+  await page.fill('#register-email', `visual.${RUN_ID}@demo.oceanstudy.local`);
+  const major = await page.locator('#register-major option').nth(1).getAttribute('value');
+  await page.selectOption('#register-major', major);
+  await page.selectOption('#register-semester', '3');
+  await page.fill('#register-token', TEST_TOKEN);
+  await page.fill('#register-token-confirm', TEST_TOKEN);
   await Promise.all([
     page.waitForURL('**/menu', { timeout: 15000 }),
-    page.click('#identity-form button[type="submit"]'),
+    page.click('#register-form button[type="submit"]'),
   ]);
   await shot(page, 'desktop-menu', true);
 });
 
 await step('materials', async () => {
-  await page.goto(`${BASE_URL}/materials`);
+  await open(page,`${BASE_URL}/materials`);
   await shot(page, 'desktop-materials', true);
 });
 
 await step('material-detail', async () => {
   const href = await page.locator('a[href^="/materials/"]').first().getAttribute('href');
-  await page.goto(`${BASE_URL}${href}`);
+  await open(page,`${BASE_URL}${href}`);
   await shot(page, 'desktop-material', true);
 });
 
 await step('error-page', async () => {
-  await page.goto(`${BASE_URL}/materials/999999`);
+  await open(page,`${BASE_URL}/materials/999999`);
   await shot(page, 'desktop-error-404');
 });
 
 await step('quiz-flow', async () => {
-  await page.goto(`${BASE_URL}/materials`);
+  await open(page,`${BASE_URL}/materials`);
   const quizHref = await page.locator('a[href^="/quiz/setup"]').first().getAttribute('href');
-  await page.goto(`${BASE_URL}${quizHref}`);
+  await open(page,`${BASE_URL}${quizHref}`);
   await shot(page, 'desktop-quiz-setup', true);
   await Promise.all([
     page.waitForURL('**/quiz/session/**', { timeout: 20000 }),
@@ -102,17 +126,17 @@ await step('quiz-flow', async () => {
 });
 
 await step('partner', async () => {
-  await page.goto(`${BASE_URL}/partner`);
+  await open(page,`${BASE_URL}/partner`);
   await shot(page, 'desktop-partner', true);
 });
 
 await step('sessions', async () => {
-  await page.goto(`${BASE_URL}/sessions`);
+  await open(page,`${BASE_URL}/sessions`);
   await shot(page, 'desktop-sessions', true);
 });
 
 await step('admin-login', async () => {
-  await page.goto(`${BASE_URL}/admin/login`);
+  await open(page,`${BASE_URL}/admin/login`);
   await shot(page, 'desktop-admin-login');
   await page.fill('#admin-password', ADMIN_PASSWORD);
   await Promise.all([
@@ -123,16 +147,16 @@ await step('admin-login', async () => {
 });
 
 await step('admin-materials', async () => {
-  await page.goto(`${BASE_URL}/admin/materials`);
+  await open(page,`${BASE_URL}/admin/materials`);
   await shot(page, 'desktop-admin-materials', true);
-  await page.goto(`${BASE_URL}/admin/materials/new`);
+  await open(page,`${BASE_URL}/admin/materials/new`);
   await shot(page, 'desktop-admin-material-form', true);
 });
 
 await step('admin-courses', async () => {
-  await page.goto(`${BASE_URL}/admin/courses`);
+  await open(page,`${BASE_URL}/admin/courses`);
   await shot(page, 'desktop-admin-courses', true);
-  await page.goto(`${BASE_URL}/admin/courses/new`);
+  await open(page,`${BASE_URL}/admin/courses/new`);
   await shot(page, 'desktop-admin-course-form');
 });
 
@@ -141,17 +165,18 @@ const mobileContext = await browser.newContext({ viewport: { width: 360, height:
 const mobile = await mobileContext.newPage();
 attachDiagnostics(mobile, 'mobile');
 
-await step('mobile-identity', async () => {
-  await mobile.goto(`${BASE_URL}/`);
-  await mobile.fill('#name', 'Mobile Tester');
-  const faculty = await mobile.locator('#faculty option').nth(1).getAttribute('value');
-  await mobile.selectOption('#faculty', faculty);
-  const major = await mobile.locator('#major option').nth(1).getAttribute('value');
-  await mobile.selectOption('#major', major);
-  await mobile.click('input[name="semester"][value="3"] + span');
+await step('mobile-register', async () => {
+  await open(mobile,`${BASE_URL}/register`);
+  await mobile.fill('#register-name', `Mobile ${RUN_ID}`);
+  await mobile.fill('#register-email', `mobile.${RUN_ID}@demo.oceanstudy.local`);
+  const major = await mobile.locator('#register-major option').nth(1).getAttribute('value');
+  await mobile.selectOption('#register-major', major);
+  await mobile.selectOption('#register-semester', '3');
+  await mobile.fill('#register-token', TEST_TOKEN);
+  await mobile.fill('#register-token-confirm', TEST_TOKEN);
   await Promise.all([
     mobile.waitForURL('**/menu', { timeout: 15000 }),
-    mobile.click('#identity-form button[type="submit"]'),
+    mobile.click('#register-form button[type="submit"]'),
   ]);
 });
 
@@ -161,13 +186,13 @@ for (const [name, url] of [
   ['mobile-sessions', '/sessions'],
 ]) {
   await step(name, async () => {
-    await mobile.goto(`${BASE_URL}${url}`);
+    await open(mobile,`${BASE_URL}${url}`);
     await shot(mobile, name, true);
   });
 }
 
 await step('mobile-admin', async () => {
-  await mobile.goto(`${BASE_URL}/admin/login`);
+  await open(mobile,`${BASE_URL}/admin/login`);
   await mobile.fill('#admin-password', ADMIN_PASSWORD);
   await Promise.all([
     mobile.waitForURL('**/admin', { timeout: 15000 }),
@@ -175,14 +200,23 @@ await step('mobile-admin', async () => {
   ]);
   await shot(mobile, 'mobile-admin', true);
 
-  await mobile.goto(`${BASE_URL}/admin/materials`);
+  await open(mobile,`${BASE_URL}/admin/materials`);
   await shot(mobile, 'mobile-admin-materials', true);
 
-  await mobile.goto(`${BASE_URL}/admin/materials/new`);
+  await open(mobile,`${BASE_URL}/admin/materials/new`);
   await shot(mobile, 'mobile-admin-material-form', true);
 
-  await mobile.goto(`${BASE_URL}/admin/courses`);
+  await open(mobile,`${BASE_URL}/admin/courses`);
   await shot(mobile, 'mobile-admin-courses', true);
+});
+
+await step('mobile-logout-dialog', async () => {
+  await open(mobile,`${BASE_URL}/menu`);
+  await mobile.click('[data-logout]');
+  await mobile.waitForSelector('#confirm-dialog[open]', { timeout: 5000 });
+  await shot(mobile, 'mobile-logout-dialog');
+  await mobile.click('[data-confirm-cancel]');
+  await mobile.waitForFunction(() => !document.getElementById('confirm-dialog')?.open, { timeout: 5000 });
 });
 
 await browser.close();

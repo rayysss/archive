@@ -3,12 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 import PDFDocument from 'pdfkit';
-import { config } from '../config.js';
+import { config } from '../config/index.js';
+import { hashToken } from '../utils/token.js';
 import { courses, materials, demoUsers, demoRequests } from './seedData.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
 const force = process.argv.includes('--force');
+const uploadsDir = path.join(rootDir, 'public', 'uploads', 'pdfs');
 
 function log(message) {
   console.log(`[db] ${message}`);
@@ -34,14 +36,14 @@ async function createPdf(filePath, course, item) {
     stream.on('error', reject);
     doc.pipe(stream);
 
-    doc.fillColor('#25535E').fontSize(10).text('OCEANSTUDY — MATERI DOSEN', { characterSpacing: 1 });
+    doc.fillColor('#25535E').fontSize(10).text('OCEANSTUDY · MATERI DOSEN', { characterSpacing: 1 });
     doc.moveDown(0.6);
     doc.fillColor('#16333B').fontSize(20).text(item.title, { lineGap: 3 });
     doc.moveDown(0.4);
     doc.fillColor('#5A6B70').fontSize(10.5)
       .text(`${course.name} · Pertemuan ${item.meeting} · ${course.lecturer}`);
     doc.moveDown(1);
-    doc.strokeColor('#E4E7E7').lineWidth(1).moveTo(54, doc.y).lineTo(541, doc.y).stroke();
+    doc.strokeColor('#E2E5DD').lineWidth(1).moveTo(54, doc.y).lineTo(541, doc.y).stroke();
     doc.moveDown(1);
 
     doc.fillColor('#25535E').fontSize(13).text('Cheat Sheet');
@@ -133,13 +135,17 @@ async function main() {
     const materialId = materialIdByTitle.get(item.title);
     const course = courseByCode.get(item.courseCode);
     const fileName = `materi-${materialId}.pdf`;
+    const filePath = path.join(uploadsDir, fileName);
 
     try {
-      await createPdf(path.join(rootDir, 'public/files', fileName), course, item);
-      await connection.execute('UPDATE materials SET file_url = ? WHERE id = ?', [
-        `/files/${fileName}`,
-        materialId,
-      ]);
+      await createPdf(filePath, course, item);
+      const stats = await fs.promises.stat(filePath);
+      await connection.execute(
+        `UPDATE materials
+            SET file_url = ?, file_name = ?, file_size = ?, file_mime = ?, file_uploaded_at = NOW()
+          WHERE id = ?`,
+        [`/uploads/pdfs/${fileName}`, `Materi ${course.name} - Pertemuan ${item.meeting}.pdf`, stats.size, 'application/pdf', materialId]
+      );
     } catch (error) {
       console.warn(`[db] Gagal membuat lampiran PDF untuk materi ${materialId}: ${error.message}`);
     }
@@ -148,12 +154,12 @@ async function main() {
 
   for (const user of demoUsers) {
     await connection.execute(
-      `INSERT INTO users (id, name, faculty, major, semester, last_active_at)
-       VALUES (?, ?, ?, ?, ?, NOW())`,
-      [user.id, user.name, user.faculty, user.major, user.semester]
+      `INSERT INTO users (id, name, email, token_hash, token_updated_at, faculty, major, semester, last_active_at)
+       VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, NOW())`,
+      [user.id, user.name, user.email, hashToken(config.auth.demoToken), user.faculty, user.major, user.semester]
     );
   }
-  log(`${demoUsers.length} mahasiswa demo dimasukkan.`);
+  log(`${demoUsers.length} mahasiswa demo dimasukkan. Token awal: ${config.auth.demoToken}`);
 
   for (const request of demoRequests) {
     const courseId = courseIdByCode.get(request.courseCode);

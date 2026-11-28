@@ -1,0 +1,98 @@
+<div class="container-page py-10 sm:py-14">
+  <div class="mx-auto grid max-w-4xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+    <section class="hidden lg:block">
+      <a href="/" class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-action hover:text-action-hover">
+        <%- icon('arrowLeft', 'h-4 w-4') %>
+        Kembali ke halaman masuk
+      </a>
+      <h1 class="mt-5 text-3xl font-extrabold leading-tight tracking-tight text-ink">Satu akun,<br>token 6 digit.</h1>
+      <p class="mt-4 max-w-sm text-sm leading-relaxed text-slate">
+        Daftar cukup sekali. Email dipakai untuk mengirim tautan reset bila token lupa, dan tidak ditampilkan ke mahasiswa lain.
+      </p>
+
+      <ul class="mt-7 space-y-3 text-[13px] leading-relaxed text-slate">
+        <li class="flex gap-2.5">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-aqua-soft text-action-hover"><%- icon('check', 'h-3 w-3') %></span>
+          Token 6 digit menjadi kunci masuk, bukan kata sandi panjang.
+        </li>
+        <li class="flex gap-2.5">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-aqua-soft text-action-hover"><%- icon('check', 'h-3 w-3') %></span>
+          Email hanya bisa dipakai satu akun dan terkunci setelah reset pertama.
+        </li>
+        <li class="flex gap-2.5">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-aqua-soft text-action-hover"><%- icon('check', 'h-3 w-3') %></span>
+          Nama, prodi, dan semester harus sama setiap kali masuk.
+        </li>
+      </ul>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="border-b border-line/80 bg-gradient-to-br from-aqua-soft/60 via-surface to-surface px-6 py-5">
+        <a href="/" class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-action hover:text-action-hover lg:hidden">
+          <%- icon('arrowLeft', 'h-3.5 w-3.5') %>
+          Kembali
+        </a>
+        <h2 class="mt-2 text-xl font-extrabold tracking-tight text-ink lg:mt-0">Daftar akun mahasiswa</h2>
+        <p class="mt-1 text-[12px] leading-relaxed text-slate">Isi data berikut. Token dipakai untuk masuk setelah akun dibuat.</p>
+      </div>
+
+      <form id="register-form" data-auth-form="register" class="space-y-4 px-6 py-6" novalidate>
+        <div>
+          <label for="register-name" class="field-label">Nama lengkap</label>
+          <input id="register-name" name="name" type="text" class="field" placeholder="Contoh: Nadia Prameswari" autocomplete="name" maxlength="80" required>
+        </div>
+
+        <div>
+          <label for="register-email" class="field-label">Email</label>
+          <input id="register-email" name="email" type="email" class="field" placeholder="nama@kampus.ac.id" autocomplete="email" maxlength="190" required>
+          <p class="mt-1.5 text-[11px] leading-relaxed text-slate">Dipakai hanya untuk reset token. Tidak ditampilkan di profil publik.</p>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="register-major" class="field-label">Program studi</label>
+            <select id="register-major" name="major" class="field" required>
+              <option value="" selected disabled>Pilih prodi</option>
+              <% academic.prodi.forEach(function (prodi) { %>
+                <option value="<%= prodi.name %>"><%= prodi.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label for="register-semester" class="field-label">Semester</label>
+            <select id="register-semester" name="semester" class="field" required>
+              <option value="" selected disabled>Pilih</option>
+              <% semesters.forEach(function (semester) { %>
+                <option value="<%= semester %>"><%= semester %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="register-token" class="field-label">Token 6 digit</label>
+            <input id="register-token" name="token" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" class="field tracking-[0.35em]" placeholder="••••••" required>
+          </div>
+          <div>
+            <label for="register-token-confirm" class="field-label">Ulangi token</label>
+            <input id="register-token-confirm" name="tokenConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" class="field tracking-[0.35em]" placeholder="••••••" required>
+          </div>
+        </div>
+
+        <div data-auth-error class="hidden rounded-xl border border-coral bg-coral-soft px-3.5 py-2.5 text-xs font-medium text-coral-hover" role="alert"></div>
+
+        <button type="submit" class="btn-primary w-full">
+          Buat akun
+          <%- icon('arrowRight', 'h-4 w-4') %>
+        </button>
+
+        <p class="text-center text-[11.5px] leading-relaxed text-slate">
+          Sudah punya akun?
+          <a href="/" class="font-semibold text-action hover:text-action-hover">Masuk di sini</a>
+        </p>
+      </form>
+    </section>
+  </div>
+</div>
+<script type="application/json" id="academic-data"><%- JSON.stringify({ prodi: academic.prodi.map(function (prodi) { return { name: prodi.name }; }) }).replace(/</g, '\u003c') %></script>

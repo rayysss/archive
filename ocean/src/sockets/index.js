@@ -1,8 +1,15 @@
 import { Server } from 'socket.io';
-import { one } from './db.js';
-import { sendMessage, endRoom } from './services/rooms.js';
-import { parseId } from './lib/parse.js';
-import { logger } from './lib/logger.js';
+import { one } from '../config/database.js';
+import { sendMessage, endRoom, getRoomMemberSummary } from '../services/rooms.js';
+import { parseId } from '../utils/parse.js';
+import { AppError } from '../utils/errors.js';
+import { logger } from '../utils/logger.js';
+
+// Hanya pesan yang memang disusun untuk pengguna yang boleh dikirim ke
+// klien. Error tak terduga (misalnya SQL) cukup dicatat di server.
+function publicMessage(error, fallback) {
+  return error instanceof AppError ? error.message : fallback;
+}
 
 async function isParticipant(roomId, userId) {
   const row = await one(
@@ -49,6 +56,11 @@ export function createSocketServer(httpServer, sessionMiddleware) {
           userId: socket.userId,
           state: 'online',
         });
+
+        const summary = await getRoomMemberSummary(roomId);
+        if (summary) {
+          io.to(`room:${roomId}`).emit('room:members', summary);
+        }
       } catch (error) {
         logger.error('[socket] room:join', error);
         socket.emit('room:error', { error: 'Gagal masuk ruang belajar.' });
@@ -92,7 +104,8 @@ export function createSocketServer(httpServer, sessionMiddleware) {
         io.to(`room:${roomId}`).emit('chat:new', message);
         respond({ ok: true, message });
       } catch (error) {
-        respond({ ok: false, error: error?.message ?? 'Pesan tidak dapat dikirim.' });
+        logger.error('[socket] chat:send', error);
+        respond({ ok: false, error: publicMessage(error, 'Pesan tidak dapat dikirim.') });
       }
     });
 
@@ -122,7 +135,8 @@ export function createSocketServer(httpServer, sessionMiddleware) {
         await endRoom(roomId, socket.userId);
         io.to(`room:${roomId}`).emit('room:ended', { roomId });
       } catch (error) {
-        socket.emit('room:error', { error: error?.message ?? 'Gagal mengakhiri sesi.' });
+        logger.error('[socket] room:end', error);
+        socket.emit('room:error', { error: publicMessage(error, 'Gagal mengakhiri sesi.') });
       }
     });
   });

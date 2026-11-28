@@ -1,5 +1,5 @@
-import { execute, one, query } from '../db.js';
-import { AppError, assert } from '../lib/errors.js';
+import { execute, one, query } from '../config/database.js';
+import { AppError, assert } from '../utils/errors.js';
 
 const DEFAULT_PER_PAGE = 12;
 
@@ -35,7 +35,8 @@ export async function listMaterials({ q = '', courseId = '', page = 1, perPage =
   const offset = (safePage - 1) * perPage;
 
   const rows = await query(
-    `SELECT m.id, m.course_id, m.meeting_number, m.title, m.file_url, m.created_at,
+    `SELECT m.id, m.course_id, m.meeting_number, m.title, m.file_url, m.file_name,
+            m.file_size, m.file_mime, m.created_at,
             c.course_code, c.course_name, c.faculty, c.major, c.semester
        FROM materials m
        JOIN courses c ON c.id = m.course_id
@@ -67,46 +68,70 @@ export async function listCourseOptions() {
   );
 }
 
-export async function createMaterial(values) {
+export async function createMaterial(values, file = null) {
   const result = await execute(
     `INSERT INTO materials
-       (course_id, meeting_number, title, cheat_sheet_md, full_content_md, file_url)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+       (course_id, meeting_number, title, cheat_sheet_md, full_content_md,
+        file_url, file_name, file_size, file_mime, file_uploaded_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       values.courseId,
       values.meetingNumber,
       values.title,
       values.cheatSheetMd,
       values.fullContentMd,
-      values.fileUrl || null,
+      file?.fileUrl ?? null,
+      file?.fileName ?? null,
+      file?.fileSize ?? null,
+      file?.fileMime ?? null,
+      file ? new Date() : null,
     ]
   );
 
   return result.insertId;
 }
 
-export async function updateMaterial(id, values) {
-  const result = await execute(
-    `UPDATE materials
-        SET course_id = ?, meeting_number = ?, title = ?,
-            cheat_sheet_md = ?, full_content_md = ?, file_url = ?
-      WHERE id = ?`,
-    [
-      values.courseId,
-      values.meetingNumber,
-      values.title,
-      values.cheatSheetMd,
-      values.fullContentMd,
-      values.fileUrl || null,
-      id,
-    ]
-  );
+/**
+ * fileChange: undefined = biarkan lampiran lama, null = hapus lampiran,
+ * objek = ganti dengan lampiran baru.
+ */
+export async function updateMaterial(id, values, fileChange = undefined) {
+  const sets = [
+    'course_id = ?',
+    'meeting_number = ?',
+    'title = ?',
+    'cheat_sheet_md = ?',
+    'full_content_md = ?',
+  ];
+  const params = [
+    values.courseId,
+    values.meetingNumber,
+    values.title,
+    values.cheatSheetMd,
+    values.fullContentMd,
+  ];
 
+  if (fileChange === null) {
+    sets.push('file_url = NULL', 'file_name = NULL', 'file_size = NULL', 'file_mime = NULL', 'file_uploaded_at = NULL');
+  } else if (fileChange) {
+    sets.push('file_url = ?', 'file_name = ?', 'file_size = ?', 'file_mime = ?', 'file_uploaded_at = ?');
+    params.push(
+      fileChange.fileUrl,
+      fileChange.fileName,
+      fileChange.fileSize,
+      fileChange.fileMime,
+      new Date()
+    );
+  }
+
+  params.push(id);
+
+  const result = await execute(`UPDATE materials SET ${sets.join(', ')} WHERE id = ?`, params);
   assert(result.affectedRows > 0, 'Materi tidak ditemukan.', 404, 'material_not_found');
 }
 
 export async function deleteMaterial(id) {
-  const material = await one('SELECT id, title FROM materials WHERE id = ? LIMIT 1', [id]);
+  const material = await one('SELECT id, title, file_url FROM materials WHERE id = ? LIMIT 1', [id]);
   assert(material, 'Materi tidak ditemukan.', 404, 'material_not_found');
 
   const usage = await one(

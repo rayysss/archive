@@ -8,14 +8,36 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS users (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name           VARCHAR(80) NOT NULL,
+    email          VARCHAR(190) NULL,
+    token_hash     VARCHAR(255) NULL,
+    token_updated_at DATETIME NULL,
     faculty        VARCHAR(80) NOT NULL,
     major          VARCHAR(80) NOT NULL,
     semester       TINYINT UNSIGNED NOT NULL,
     last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    UNIQUE KEY uniq_users_email (email),
+    UNIQUE KEY uniq_user_login (name, major, semester),
     KEY idx_users_active (last_active_at),
     KEY idx_users_matching (major, semester, last_active_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS token_resets (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id        INT UNSIGNED NOT NULL,
+    token_hash     CHAR(64) NOT NULL,
+    requested_email VARCHAR(190) NULL,
+    expires_at     DATETIME NOT NULL,
+    used_at        DATETIME NULL,
+    requested_ip   VARCHAR(45) NULL,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uniq_reset_token (token_hash),
+    KEY idx_resets_user (user_id, expires_at),
+    CONSTRAINT fk_reset_user
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS courses (
@@ -40,6 +62,10 @@ CREATE TABLE IF NOT EXISTS materials (
     cheat_sheet_md  MEDIUMTEXT NOT NULL,
     full_content_md LONGTEXT NOT NULL,
     file_url        VARCHAR(255) NULL,
+    file_name       VARCHAR(255) NULL,
+    file_size       INT UNSIGNED NULL,
+    file_mime       VARCHAR(100) NULL,
+    file_uploaded_at DATETIME NULL,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uniq_material (course_id, meeting_number, title),

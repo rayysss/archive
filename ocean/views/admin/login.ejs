@@ -3,10 +3,7 @@
     <div class="card overflow-hidden">
       <div class="border-b border-line/80 bg-gradient-to-br from-aqua-soft/70 via-surface to-surface px-6 py-6 sm:px-8">
         <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-ink text-white">
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="10" width="16" height="10" rx="2"/>
-            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-          </svg>
+          <%- icon('lock', 'h-5 w-5') %>
         </span>
         <h1 class="mt-4 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">Masuk panel admin</h1>
         <p class="mt-1.5 text-[13px] leading-relaxed text-slate">
@@ -19,8 +16,8 @@
         <input type="hidden" name="next" value="<%= next %>">
 
         <% if (typeof loginError !== 'undefined' && loginError) { %>
-          <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-blush bg-blush-soft px-3.5 py-3 text-[12.5px] text-[#6B3F3C]" role="alert">
-            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B07976]"></span>
+          <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-coral bg-coral-soft px-3.5 py-3 text-[12.5px] text-coral-hover" role="alert">
+            <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-coral"></span>
             <p><%= loginError %></p>
           </div>
         <% } %>
@@ -47,7 +44,7 @@
           <%= adminConfigured ? '' : 'disabled' %>
           data-admin-password>
 
-        <p class="mt-2 text-[11.5px] leading-relaxed text-slate/80">
+        <p class="mt-2 text-[11.5px] leading-relaxed text-slate">
           Maksimal 12 percobaan per 10 menit. Sesi admin berakhir otomatis setelah tidak aktif.
         </p>
 
@@ -55,13 +52,13 @@
           <span data-submit-label>Masuk ke panel</span>
         </button>
 
-        <p class="mt-4 text-center text-[11.5px] text-slate/70">
+        <p class="mt-4 text-center text-[11.5px] text-slate">
           <a href="/" class="font-semibold text-action hover:text-action-hover">Kembali ke halaman mahasiswa</a>
         </p>
       </form>
     </div>
 
-    <p class="mt-4 text-center text-[11px] leading-relaxed text-slate/60">
+    <p class="mt-4 text-center text-[11px] leading-relaxed text-mist">
       Panel ini hanya untuk pengelola materi. Semua tindakan tercatat pada log server.
     </p>
   </div>

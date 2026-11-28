@@ -1,61 +1,120 @@
-import { config, semesterOptions } from '../config.js';
-import { one, execute } from '../db.js';
-import { assert } from '../lib/errors.js';
+import { config, semesterOptions } from '../config/index.js';
+import { execute } from '../config/database.js';
+import { assert } from '../utils/errors.js';
 import { getAcademicOptions, getMaterial, browseMaterials } from '../services/catalog.js';
 import { generateQuiz, sanitizeQuizPreferences, publicQuestions } from '../services/quiz.js';
 import { createQuizSession, getQuizSession, submitAnswer, finishQuiz, buildResult } from '../services/quizzes.js';
-import { searchPartners, findMoreOffers, acceptOffer, listOffers } from '../services/matching.js';
+import { searchPartners, findMoreOffers, acceptOffer, listOffers, joinGroupRoom } from '../services/matching.js';
 import { sendMessage, endRoom, getRoomForUser } from '../services/rooms.js';
-import { parseId } from '../lib/parse.js';
+import { suggestIdentities } from '../services/identity.js';
+import { registerUser, loginUser } from '../services/auth.js';
+import { parseId } from '../utils/parse.js';
+import { logger } from '../utils/logger.js';
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieClearOptions,
+  startUserSession,
+} from '../utils/session.js';
 
-export async function createIdentity(req, res) {
-  const name = String(req.body.name ?? '').trim();
-  const faculty = String(req.body.faculty ?? '').trim();
-  const major = String(req.body.major ?? '').trim();
-  const semester = Number(req.body.semester);
+export async function registerHandler(req, res) {
+  const token = String(req.body.token ?? '');
+  const tokenConfirm = String(req.body.tokenConfirm ?? '');
 
-  assert(name.length >= 2 && name.length <= 80, 'Nama harus 2–80 karakter.');
-  assert(faculty.length > 0 && faculty.length <= 80, 'Fakultas wajib diisi.');
-  assert(major.length > 0 && major.length <= 80, 'Program studi wajib diisi.');
-  assert(semesterOptions.includes(semester), 'Semester harus antara 1 sampai 7.');
+  assert(token && token === tokenConfirm, 'Konfirmasi token tidak sama.', 422, 'token_mismatch');
 
-  const academic = await getAcademicOptions();
-  const facultyEntry = academic.faculties.find((entry) => entry.name === faculty);
-  assert(facultyEntry, 'Fakultas tidak dikenali.');
-  assert(facultyEntry.majors.includes(major), 'Program studi tidak sesuai dengan fakultas.');
+  const user = await registerUser({
+    name: req.body.name,
+    major: req.body.major,
+    semester: Number(req.body.semester),
+    email: req.body.email,
+    token,
+  });
 
-  const result = await execute(
-    `INSERT INTO users (name, faculty, major, semester, last_active_at)
-     VALUES (?, ?, ?, ?, NOW())`,
-    [name, faculty, major, semester]
-  );
+  const redirectTo = await startUserSession(req, user.id);
 
-  req.session.userId = result.insertId;
-  const returnTo = req.session.returnTo;
-  delete req.session.returnTo;
-
-  res.json({
+  res.status(201).json({
     ok: true,
-    user: { id: result.insertId, name, faculty, major, semester },
-    redirectTo: returnTo || '/menu',
+    user: {
+      id: user.id,
+      name: user.name,
+      major: user.major,
+      semester: user.semester,
+    },
+    redirectTo,
+    csrfToken: req.session.csrfToken,
   });
 }
 
-export async function logout(req, res) {
-  req.session.destroy(() => {
-    res.clearCookie('ocean.sid');
+export async function loginHandler(req, res) {
+  const user = await loginUser({
+    name: req.body.name,
+    major: req.body.major,
+    semester: Number(req.body.semester),
+    token: String(req.body.token ?? ''),
+  });
+
+  const redirectTo = await startUserSession(req, user.id);
+
+  res.json({
+    ok: true,
+    user: {
+      id: user.id,
+      name: user.name,
+      major: user.major,
+      semester: user.semester,
+    },
+    redirectTo,
+    csrfToken: req.session.csrfToken,
+  });
+}
+
+export async function identitySuggestHandler(req, res) {
+  const term = String(req.query.q ?? req.query.name ?? '').trim();
+  res.set('Cache-Control', 'no-store');
+
+  if (term.length < 3) {
+    res.json({ ok: true, suggestions: [] });
+    return;
+  }
+
+  const suggestions = await suggestIdentities(term);
+  res.json({ ok: true, suggestions });
+}
+
+export function logoutHandler(req, res) {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.set('Pragma', 'no-cache');
+
+  const userId = Number(req.session?.userId) || 0;
+  const io = req.app.get('io');
+
+  req.session.destroy((error) => {
+    if (error) {
+      logger.error('[auth] Gagal menghancurkan sesi saat logout:', error);
+    }
+
+    if (userId && io) {
+      io.in(`user:${userId}`).disconnectSockets(true);
+    }
+
+    res.clearCookie(SESSION_COOKIE_NAME, sessionCookieClearOptions);
+
+    if (error) {
+      res.status(500).json({ error: 'Sesi tidak dapat diakhiri. Coba lagi.' });
+      return;
+    }
+
     res.json({ ok: true, redirectTo: '/' });
   });
 }
 
-export async function academicOptions(req, res) {
-  const academic = await getAcademicOptions(true);
-  res.json(academic);
+export async function academicOptionsHandler(req, res) {
+  const academic = await getAcademicOptions();
+  res.json({ prodi: academic.prodi.map((prodi) => prodi.name) });
 }
 
-export async function materialsSearch(req, res) {
+export async function materialsSearchHandler(req, res) {
   const rows = await browseMaterials({
-    faculty: String(req.query.faculty ?? ''),
     major: String(req.query.major ?? ''),
     semester: Number(req.query.semester) || '',
     courseId: Number(req.query.course) || '',
@@ -163,21 +222,61 @@ export async function matchSearchHandler(req, res) {
 
   if (outcome.status === 'matched') {
     const io = req.app.get('io');
+
     if (io) {
-      io.to(`user:${outcome.candidateUserId}`).emit('match:new', {
-        roomId: outcome.roomId,
-        partnerName: req.currentUser.name,
-        courseName: outcome.partner?.courseName ?? '',
-      });
+      const notifyIds = outcome.notifyUserIds
+        ?? (outcome.candidateUserId ? [outcome.candidateUserId] : []);
+
+      for (const userId of notifyIds) {
+        io.to(`user:${userId}`).emit('match:new', {
+          roomId: outcome.roomId,
+          partnerName: req.currentUser.name,
+          courseName: outcome.courseName ?? outcome.partner?.courseName ?? '',
+          memberCount: outcome.participants?.length ?? 2,
+        });
+      }
     }
 
     res.json({
       ok: true,
       status: 'matched',
       roomId: outcome.roomId,
-      partner: outcome.partner,
+      partner: outcome.partner ?? null,
+      participants: outcome.participants ?? [],
+      groupSize: outcome.groupSize ?? 2,
+      courseName: outcome.courseName ?? outcome.partner?.courseName ?? '',
       matchType: outcome.matchType,
       redirectTo: `/room/${outcome.roomId}`,
+    });
+    return;
+  }
+
+  if (outcome.status === 'join') {
+    res.json({
+      ok: true,
+      status: 'join',
+      requestId: outcome.requestId,
+      roomId: outcome.roomId,
+      memberCount: outcome.memberCount,
+      capacity: outcome.capacity,
+      courseName: outcome.courseName,
+      materialTitle: outcome.materialTitle,
+      matchType: outcome.matchType,
+      redirectTo: `/room/${outcome.roomId}`,
+    });
+    return;
+  }
+
+  if (outcome.status === 'waiting') {
+    res.json({
+      ok: true,
+      status: 'waiting',
+      requestId: outcome.requestId,
+      waitingCount: outcome.waitingCount,
+      required: outcome.required,
+      capacity: outcome.capacity,
+      courseName: outcome.courseName,
+      materialTitle: outcome.materialTitle,
     });
     return;
   }
@@ -193,6 +292,38 @@ export async function matchSearchHandler(req, res) {
   }
 
   res.json({ ok: true, status: 'none', requestId: outcome.requestId });
+}
+
+export async function matchJoinHandler(req, res) {
+  const roomId = parseId(req.body.roomId ?? req.body.room_id);
+  const requestId = parseId(req.body.requestId ?? req.body.request_id);
+
+  assert(roomId, 'Ruang belajar tidak valid.');
+  assert(requestId, 'Permintaan partner tidak valid.');
+
+  const result = await joinGroupRoom(req.currentUser, roomId, requestId);
+
+  const io = req.app.get('io');
+  if (io) {
+    if (result.message) {
+      io.to(`room:${roomId}`).emit('chat:new', result.message);
+    }
+
+    io.to(`room:${roomId}`).emit('room:members', {
+      roomId,
+      count: result.memberCount,
+      capacity: result.capacity,
+    });
+  }
+
+  res.json({
+    ok: true,
+    status: 'joined',
+    roomId,
+    memberCount: result.memberCount,
+    capacity: result.capacity,
+    redirectTo: `/room/${roomId}`,
+  });
 }
 
 export async function matchMoreHandler(req, res) {

@@ -11,6 +11,7 @@ if (roomNode) {
   const snippetToggle = document.querySelector('[data-snippet-toggle]');
   const sendButton = document.querySelector('[data-send]');
   const typingEl = document.querySelector('[data-typing]');
+  const memberCountEl = document.querySelector('[data-member-count]');
   const endedBanner = document.querySelector('[data-ended-banner]');
   const endedNote = document.querySelector('[data-ended-note]');
   const endButton = document.querySelector('[data-end-room]');
@@ -25,6 +26,10 @@ if (roomNode) {
   let typingTimer = null;
   let partnerTypingTimer = null;
   let sending = false;
+
+  const participantNames = new Map(
+    (room.participants || []).map((participant) => [Number(participant.id), participant.name])
+  );
 
   const timeFormatter = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 
@@ -57,7 +62,7 @@ if (roomNode) {
       const wrap = document.createElement('div');
       wrap.className = 'flex justify-center';
       const pill = document.createElement('p');
-      pill.className = 'max-w-md rounded-full bg-canvas px-3.5 py-1.5 text-center text-[10.5px] font-medium leading-relaxed text-slate/80';
+      pill.className = 'max-w-md rounded-full bg-canvas px-3.5 py-1.5 text-center text-[10.5px] font-medium leading-relaxed text-slate';
       pill.textContent = message.content;
       wrap.appendChild(pill);
       messagesEl.appendChild(wrap);
@@ -75,7 +80,7 @@ if (roomNode) {
 
     if (!mine) {
       const sender = document.createElement('p');
-      sender.className = 'mb-1 pl-1 text-[10px] font-semibold text-slate/70';
+      sender.className = 'mb-1 pl-1 text-[10px] font-semibold text-slate';
       sender.textContent = message.sender_name || room.partnerName || 'Partner';
       column.appendChild(sender);
     }
@@ -98,7 +103,7 @@ if (roomNode) {
     }
 
     const time = document.createElement('p');
-    time.className = `mt-1 px-1 text-[9.5px] text-slate/55 ${mine ? 'text-right' : ''}`;
+    time.className = `mt-1 px-1 text-[9.5px] text-mist ${mine ? 'text-right' : ''}`;
     time.textContent = formatTime(message.created_at);
 
     column.appendChild(bubble);
@@ -106,6 +111,13 @@ if (roomNode) {
     row.appendChild(column);
     messagesEl.appendChild(row);
     scrollToBottom();
+  }
+
+  function updateMembers(payload) {
+    if (!payload || Number(payload.roomId) !== Number(roomId)) return;
+    if (memberCountEl && Number.isFinite(Number(payload.count)) && Number(payload.capacity) > 0) {
+      memberCountEl.textContent = `${payload.count}/${payload.capacity} anggota`;
+    }
   }
 
   function setEnded() {
@@ -240,7 +252,14 @@ if (roomNode) {
   endButton?.addEventListener('click', async () => {
     if (ended) return;
 
-    const confirmed = window.confirm('Selesaikan sesi belajar ini? Riwayat chat tetap tersimpan.');
+    const confirmed = await window.Ocean.confirm({
+      title: 'Selesaikan sesi belajar?',
+      message: 'Percakapan akan ditutup untuk semua peserta, tetapi riwayat chat tetap tersimpan.',
+      confirmLabel: 'Selesaikan sesi',
+      cancelLabel: 'Lanjut belajar',
+      tone: 'danger',
+    });
+
     if (!confirmed) return;
 
     endButton.disabled = true;
@@ -275,11 +294,14 @@ if (roomNode) {
       window.Ocean.toast(payload?.error || 'Terjadi kesalahan pada ruang.', { type: 'error' });
     });
 
+    socket.on('room:members', updateMembers);
+
     socket.on('chat:typing', (payload) => {
       if (!typingEl || Number(payload?.userId) === currentUserId) return;
 
       if (payload.typing) {
-        typingEl.textContent = `${room.partnerName || 'Partner'} sedang menulis...`;
+        const name = participantNames.get(Number(payload.userId)) || room.partnerName || 'Partner';
+        typingEl.textContent = `${name} sedang menulis...`;
         typingEl.classList.remove('hidden');
         window.clearTimeout(partnerTypingTimer);
         partnerTypingTimer = window.setTimeout(() => typingEl.classList.add('hidden'), 2500);

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { one, execute } from '../db.js';
+import { one, execute } from '../config/database.js';
 import {
   formatDate,
   formatDateTime,
@@ -10,8 +10,9 @@ import {
   statusLabel,
   matchLabel,
   quizScoreTone,
-} from '../lib/format.js';
-import { config } from '../config.js';
+  formatFileSize,
+} from '../utils/format.js';
+import { config, PRODI_OPTIONS, semesterOptions } from '../config/index.js';
 import { isAdmin } from './auth.js';
 
 function safeEqual(left, right) {
@@ -27,6 +28,11 @@ function safeEqual(left, right) {
 
 export async function contextMiddleware(req, res, next) {
   try {
+    // Halaman dinamis tidak disimpan di cache agar tombol Back tidak
+    // menampilkan halaman terautentikasi setelah logout.
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+
     if (!req.session.csrfToken) {
       req.session.csrfToken = crypto.randomBytes(24).toString('hex');
     }
@@ -68,9 +74,12 @@ export async function contextMiddleware(req, res, next) {
     res.locals.statusLabel = statusLabel;
     res.locals.matchLabel = matchLabel;
     res.locals.quizScoreTone = quizScoreTone;
+    res.locals.formatFileSize = formatFileSize;
     res.locals.quizLevels = config.quiz.levels;
     res.locals.quizTypes = config.quiz.types;
     res.locals.quizCounts = config.quiz.counts;
+    res.locals.prodiOptions = PRODI_OPTIONS;
+    res.locals.semesterOptions = semesterOptions;
 
     req.currentUser = null;
 

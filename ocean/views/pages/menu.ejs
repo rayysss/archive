@@ -1,16 +1,15 @@
 <div class="container-page py-8 lg:py-10">
   <section class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-aqua"><%= greeting() %></p>
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-action"><%= greeting() %></p>
       <h1 class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Halo, <%= currentUser.name.split(' ')[0] %>.</h1>
       <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate">
-        Mau mulai dari materi, atau cari teman diskusi? Pilih satu jalur — semuanya bisa selesai dalam beberapa klik.
+        Mulai dari materi atau cari teman diskusi. Semuanya bisa diselesaikan dalam beberapa klik.
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <span class="badge-aqua"><%= currentUser.major %></span>
-      <span class="badge-lavender">Semester <%= currentUser.semester %></span>
-      <span class="badge bg-canvas text-slate"><%= currentUser.faculty %></span>
+      <span class="badge-sand">Semester <%= currentUser.semester %></span>
     </div>
   </section>
 
@@ -21,9 +20,9 @@
       { label: 'Kuis berjalan', value: stats.active_quizzes, hint: 'belum diselesaikan' }
     ].forEach(function (stat) { %>
       <div class="rounded-xl border border-line bg-surface px-3 py-3 sm:px-4 sm:py-3.5">
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-slate/75 sm:text-[11px]"><%= stat.label %></p>
+        <p class="text-[10px] font-semibold uppercase tracking-wide text-slate sm:text-[11px]"><%= stat.label %></p>
         <p class="mt-1 text-xl font-extrabold leading-none text-ink sm:text-2xl"><%= stat.value %></p>
-        <p class="mt-1 hidden text-[11px] text-slate/70 sm:block"><%= stat.hint %></p>
+        <p class="mt-1 hidden text-[11px] text-slate sm:block"><%= stat.hint %></p>
       </div>
     <% }) %>
   </section>
@@ -33,12 +32,9 @@
       <div class="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-aqua-soft/80 blur-2xl" aria-hidden="true"></div>
       <div class="relative">
         <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-ink text-white">
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
+          <%- icon('book', 'h-5 w-5') %>
         </span>
-        <p class="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-aqua">Jalur 1</p>
+        <p class="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-action">Jalur 1</p>
         <h2 class="mt-1 text-xl font-bold tracking-tight text-ink">Cari &amp; belajar materi</h2>
         <p class="mt-2 text-sm leading-relaxed text-slate">
           Buka ringkasan 5 menit, modul lengkap dosen, lalu uji pemahaman dengan kuis yang menyesuaikan levelmu.
@@ -46,30 +42,25 @@
         <ul class="mt-4 space-y-1.5 text-[12.5px] text-slate">
           <% ['Cheat sheet poin wajib ujian', 'Modul lengkap + lampiran PDF', 'Kuis adaptif dengan pembahasan'].forEach(function (item) { %>
             <li class="flex items-center gap-2">
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-aqua" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+              <%- icon('check', 'h-3.5 w-3.5 text-action') %>
               <%= item %>
             </li>
           <% }) %>
         </ul>
         <a href="/materials" class="btn-primary mt-6 w-full sm:w-auto">
           Buka repositori materi
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <%- icon('arrowRight', 'h-4 w-4') %>
         </a>
       </div>
     </article>
 
-    <article class="card relative overflow-hidden border-blush/60 p-6 sm:p-7">
-      <div class="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-blush-soft blur-2xl" aria-hidden="true"></div>
+    <article class="card relative overflow-hidden border-coral/60 p-6 sm:p-7">
+      <div class="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-coral-soft blur-2xl" aria-hidden="true"></div>
       <div class="relative">
-        <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-blush text-[#4A2E2D]">
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
+        <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-coral text-white">
+          <%- icon('users', 'h-5 w-5') %>
         </span>
-        <p class="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A6B68]">Jalur 2</p>
+        <p class="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-coral-hover">Jalur 2</p>
         <h2 class="mt-1 text-xl font-bold tracking-tight text-ink">Cari partner belajar</h2>
         <p class="mt-2 text-sm leading-relaxed text-slate">
           Sistem mencocokkan materi yang sama lebih dulu. Jika belum ada, kamu menerima tawaran partner sebelum chat dibuka.
@@ -77,14 +68,14 @@
         <ul class="mt-4 space-y-1.5 text-[12.5px] text-slate">
           <% ['Exact material match otomatis', 'Tawaran partner sebelum chat', 'Diskusi teks + panen poin penting'].forEach(function (item) { %>
             <li class="flex items-center gap-2">
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-[#B07976]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+              <%- icon('check', 'h-3.5 w-3.5 text-[#C14226]') %>
               <%= item %>
             </li>
           <% }) %>
         </ul>
-        <a href="/partner" class="btn-outline mt-6 w-full border-blush/70 hover:border-blush hover:bg-blush-soft sm:w-auto">
+        <a href="/partner" class="btn-outline mt-6 w-full border-coral/70 hover:border-coral hover:bg-coral-soft sm:w-auto">
           Mulai cari partner
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <%- icon('arrowRight', 'h-4 w-4') %>
         </a>
       </div>
     </article>
@@ -99,11 +90,11 @@
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
       <div class="card p-4 sm:p-5">
         <div class="flex items-center justify-between">
-          <p class="text-xs font-bold uppercase tracking-wide text-slate/80">Ruang belajar</p>
+          <p class="text-xs font-bold uppercase tracking-wide text-slate">Ruang belajar</p>
           <span class="badge-aqua"><%= activeRooms.length %> aktif</span>
         </div>
         <% if (activeRooms.length === 0) { %>
-          <p class="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs leading-relaxed text-slate/75">
+          <p class="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs leading-relaxed text-slate">
             Belum ada ruang aktif. Cari partner untuk memulai diskusi pertama.
           </p>
         <% } else { %>
@@ -112,7 +103,7 @@
               <li class="py-3 first:pt-1 last:pb-1">
                 <a href="/room/<%= room.id %>" class="block rounded-lg px-1 py-1 transition hover:bg-canvas">
                   <p class="truncate text-sm font-semibold text-ink"><%= room.course_name %></p>
-                  <p class="mt-0.5 truncate text-[11.5px] text-slate/80">
+                  <p class="mt-0.5 truncate text-[11.5px] text-slate">
                     <%= room.partner_names %> · <%= room.material_title || 'Diskusi level mata kuliah' %>
                   </p>
                 </a>
@@ -124,11 +115,11 @@
 
       <div class="card p-4 sm:p-5">
         <div class="flex items-center justify-between">
-          <p class="text-xs font-bold uppercase tracking-wide text-slate/80">Kuis berjalan</p>
-          <span class="badge-lavender"><%= activeQuizzes.length %> belum selesai</span>
+          <p class="text-xs font-bold uppercase tracking-wide text-slate">Kuis berjalan</p>
+          <span class="badge-sand"><%= activeQuizzes.length %> belum selesai</span>
         </div>
         <% if (activeQuizzes.length === 0) { %>
-          <p class="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs leading-relaxed text-slate/75">
+          <p class="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs leading-relaxed text-slate">
             Belum ada kuis berjalan. Pilih materi lalu uji pemahamanmu.
           </p>
         <% } else { %>
@@ -140,7 +131,7 @@
                     <p class="truncate text-sm font-semibold text-ink"><%= quiz.material_title %></p>
                     <span class="shrink-0 text-[11px] font-semibold text-slate"><%= quiz.answered %>/<%= quiz.total %></span>
                   </div>
-                  <p class="mt-0.5 truncate text-[11.5px] text-slate/80"><%= quiz.course_name %> · <%= timeAgo(quiz.created_at) %></p>
+                  <p class="mt-0.5 truncate text-[11.5px] text-slate"><%= quiz.course_name %> · <%= timeAgo(quiz.created_at) %></p>
                 </a>
               </li>
             <% }) %>
@@ -154,7 +145,7 @@
     <div class="flex items-end justify-between gap-3">
       <div>
         <h2 id="rekomendasi-title" class="text-lg font-bold tracking-tight text-ink">Rekomendasi untukmu</h2>
-        <p class="mt-1 text-xs text-slate/80">Materi dari prodi dan semester yang kamu pilih.</p>
+        <p class="mt-1 text-xs text-slate">Materi dari prodi dan semester yang kamu pilih.</p>
       </div>
       <a href="/materials" class="text-xs font-semibold text-action hover:text-action-hover">Semua materi</a>
     </div>
@@ -164,12 +155,12 @@
         <a href="/materials/<%= material.id %>" class="card group flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-lift">
           <div class="flex items-center justify-between gap-2">
             <span class="badge-aqua">Pertemuan <%= material.meeting_number %></span>
-            <span class="text-[10.5px] font-semibold uppercase tracking-wide text-slate/60">Sem <%= material.semester %></span>
+            <span class="text-[10.5px] font-semibold uppercase tracking-wide text-mist">Sem <%= material.semester %></span>
           </div>
           <h3 class="mt-3 text-[15px] font-bold leading-snug text-ink group-hover:text-action"><%= material.title %></h3>
-          <p class="mt-1 text-[11.5px] text-slate/80"><%= material.course_code %> · <%= material.course_name %></p>
-          <p class="mt-3 line-clamp-2 text-xs leading-relaxed text-slate/85"><%= material.excerpt %></p>
-          <span class="mt-auto pt-4 text-[11.5px] font-semibold text-action">Baca ringkasan →</span>
+          <p class="mt-1 text-[11.5px] text-slate"><%= material.course_code %> · <%= material.course_name %></p>
+          <p class="mt-3 line-clamp-2 text-xs leading-relaxed text-slate"><%= material.excerpt %></p>
+          <span class="mt-auto inline-flex items-center gap-1 pt-4 text-[11.5px] font-semibold text-action">Baca ringkasan <%- icon('arrowRight', 'h-3 w-3') %></span>
         </a>
       <% }) %>
     </div>

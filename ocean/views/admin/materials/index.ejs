@@ -1,7 +1,7 @@
 <div class="container-page py-7 lg:py-9">
   <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-aqua">Repositori</p>
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-action">Repositori</p>
       <h1 class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Kelola materi</h1>
       <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate">
         Cari, perbarui, atau hapus materi dosen. Total saat ini <strong class="font-semibold text-ink"><%= total %></strong> materi.
@@ -37,9 +37,7 @@
   <% if (materials.length === 0) { %>
     <div class="card mt-5 px-6 py-14 text-center">
       <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-mist">
-        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-        </svg>
+        <%- icon('search', 'h-5 w-5') %>
       </span>
       <p class="mt-3 text-sm font-semibold text-ink">Tidak ada materi yang cocok</p>
       <p class="mt-1 text-[12.5px] leading-relaxed text-slate">
@@ -60,7 +58,7 @@
         <table class="w-full min-w-[720px] border-collapse text-left">
           <caption class="sr-only">Daftar materi pada panel admin</caption>
           <thead>
-            <tr class="border-b border-line/80 bg-canvas/60 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate/80">
+            <tr class="border-b border-line/80 bg-canvas/60 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate">
               <th scope="col" class="px-4 py-3">Materi</th>
               <th scope="col" class="px-4 py-3">Mata kuliah</th>
               <th scope="col" class="px-4 py-3 text-center">Pertemuan</th>
@@ -73,11 +71,11 @@
               <tr class="align-top">
                 <td class="px-4 py-3.5">
                   <p class="text-[13.5px] font-semibold text-ink"><%= material.title %></p>
-                  <p class="mt-0.5 text-[11px] text-slate/70">Ditambahkan <%= formatDate(material.created_at) %></p>
+                  <p class="mt-0.5 text-[11px] text-slate">Ditambahkan <%= formatDate(material.created_at) %></p>
                 </td>
                 <td class="px-4 py-3.5">
                   <p class="text-[12.5px] font-medium text-slate-deep"><%= material.course_code %> · <%= material.course_name %></p>
-                  <p class="mt-0.5 text-[11px] text-slate/70"><%= material.major %> · Semester <%= material.semester %></p>
+                  <p class="mt-0.5 text-[11px] text-slate"><%= material.major %> · Semester <%= material.semester %></p>
                 </td>
                 <td class="px-4 py-3.5 text-center">
                   <span class="badge bg-canvas text-slate"><%= material.meeting_number %></span>
@@ -86,7 +84,7 @@
                   <% if (material.file_url) { %>
                     <a href="<%= material.file_url %>" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-semibold text-action hover:text-action-hover">Buka</a>
                   <% } else { %>
-                    <span class="text-[11.5px] text-slate/60">Tidak ada</span>
+                    <span class="text-[11.5px] text-mist">Tidak ada</span>
                   <% } %>
                 </td>
                 <td class="px-4 py-3.5">
@@ -94,7 +92,7 @@
                     <a href="/admin/materials/<%= material.id %>/edit" class="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-semibold text-slate transition hover:border-aqua hover:text-ink">Edit</a>
                     <form method="post" action="/admin/materials/<%= material.id %>/delete" class="contents" data-confirm-form data-confirm="Hapus materi &quot;<%= material.title %>&quot;? Tindakan ini tidak bisa dibatalkan.">
                       <input type="hidden" name="_token" value="<%= csrfToken %>">
-                      <button type="submit" class="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-semibold text-[#8A5350] transition hover:border-blush hover:bg-blush-soft" data-busy-label="Menghapus...">Hapus</button>
+                      <button type="submit" class="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-semibold text-coral-hover transition hover:border-coral hover:bg-coral-soft" data-busy-label="Menghapus...">Hapus</button>
                     </form>
                   </div>
                 </td>
@@ -112,7 +110,7 @@
               <div class="min-w-0">
                 <p class="text-[13.5px] font-semibold leading-snug text-ink"><%= material.title %></p>
                 <p class="mt-1 text-[11.5px] text-slate"><%= material.course_code %> · <%= material.course_name %></p>
-                <p class="mt-0.5 text-[11px] text-slate/70"><%= material.major %> · Smt <%= material.semester %></p>
+                <p class="mt-0.5 text-[11px] text-slate"><%= material.major %> · Smt <%= material.semester %></p>
               </div>
               <span class="shrink-0 rounded-full bg-canvas px-2 py-1 text-[10.5px] font-semibold text-slate">Pertemuan <%= material.meeting_number %></span>
             </div>
@@ -123,7 +121,7 @@
               <% } %>
               <form method="post" action="/admin/materials/<%= material.id %>/delete" class="contents" data-confirm-form data-confirm="Hapus materi &quot;<%= material.title %>&quot;? Tindakan ini tidak bisa dibatalkan.">
                 <input type="hidden" name="_token" value="<%= csrfToken %>">
-                <button type="submit" class="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-[#8A5350]" data-busy-label="Menghapus...">Hapus</button>
+                <button type="submit" class="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-coral-hover" data-busy-label="Menghapus...">Hapus</button>
               </form>
             </div>
           </li>

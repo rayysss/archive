@@ -1,0 +1,58 @@
+<div class="container-page py-10 sm:py-14">
+  <div class="mx-auto max-w-lg">
+    <% if (valid) { %>
+      <section class="card overflow-hidden">
+        <div class="border-b border-line/80 bg-gradient-to-br from-aqua-soft/60 via-surface to-surface px-6 py-5">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate">
+            <%- icon('lock', 'h-3 w-3') %>
+            Reset token
+          </span>
+          <h1 class="mt-3 text-xl font-extrabold tracking-tight text-ink">Buat token baru</h1>
+          <p class="mt-1 text-[12px] leading-relaxed text-slate">
+            Akun <span class="font-semibold text-ink"><%= userName %></span> · <%= maskedEmail %>
+          </p>
+        </div>
+
+        <form method="post" action="/reset-token" class="space-y-4 px-6 py-6" novalidate>
+          <input type="hidden" name="_token" value="<%= csrfToken %>">
+          <input type="hidden" name="token" value="<%= token %>">
+
+          <div>
+            <label for="reset-new-token" class="field-label">Token baru</label>
+            <input id="reset-new-token" name="newToken" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" class="field tracking-[0.35em] <%= errors.newToken ? 'border-coral' : '' %>" placeholder="••••••" required aria-invalid="<%= errors.newToken ? 'true' : 'false' %>">
+            <% if (errors.newToken) { %><p class="mt-1.5 text-[11.5px] font-medium text-coral-hover"><%= errors.newToken %></p><% } %>
+          </div>
+
+          <div>
+            <label for="reset-confirm-token" class="field-label">Ulangi token baru</label>
+            <input id="reset-confirm-token" name="confirmToken" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" class="field tracking-[0.35em] <%= errors.confirmToken ? 'border-coral' : '' %>" placeholder="••••••" required aria-invalid="<%= errors.confirmToken ? 'true' : 'false' %>">
+            <% if (errors.confirmToken) { %><p class="mt-1.5 text-[11.5px] font-medium text-coral-hover"><%= errors.confirmToken %></p><% } %>
+          </div>
+
+          <p class="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate">
+            Token harus tepat 6 digit angka. Setelah disimpan, tautan ini hangus dan Anda diarahkan ke halaman masuk.
+          </p>
+
+          <button type="submit" class="btn-primary w-full">
+            Simpan token baru
+            <%- icon('arrowRight', 'h-4 w-4') %>
+          </button>
+        </form>
+      </section>
+    <% } else { %>
+      <section class="card px-6 py-8 text-center">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-coral-soft text-coral-hover">
+          <%- icon('clock', 'h-6 w-6') %>
+        </span>
+        <h1 class="mt-4 text-xl font-extrabold tracking-tight text-ink">Tautan tidak valid</h1>
+        <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate">
+          Tautan reset ini sudah dipakai atau melewati batas 15 menit. Minta tautan baru dari halaman Lupa Token.
+        </p>
+        <div class="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <a href="/forgot-token" class="btn-primary w-full sm:w-auto">Minta tautan baru</a>
+          <a href="/" class="btn-outline w-full sm:w-auto">Kembali ke halaman masuk</a>
+        </div>
+      </section>
+    <% } %>
+  </div>
+</div>

@@ -1,5 +1,5 @@
 <div class="container-page py-6 lg:py-9">
-  <nav class="flex items-center gap-1.5 text-[11.5px] text-slate/70" aria-label="Breadcrumb">
+  <nav class="flex items-center gap-1.5 text-[11.5px] text-slate" aria-label="Breadcrumb">
     <a href="/menu" class="hover:text-ink">Menu</a>
     <span aria-hidden="true">/</span>
     <a href="/materials" class="hover:text-ink">Materi</a>
@@ -12,19 +12,19 @@
       <header class="card overflow-hidden">
         <div class="border-b border-line/80 bg-gradient-to-br from-aqua-soft/60 via-surface to-surface px-5 py-6 sm:px-7">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="badge-aqua">Materi Dosen — Pertemuan <%= material.meeting_number %></span>
-            <span class="badge-lavender">Semester <%= material.semester %></span>
+            <span class="badge-aqua">Materi Dosen · Pertemuan <%= material.meeting_number %></span>
+            <span class="badge-sand">Semester <%= material.semester %></span>
             <span class="badge bg-canvas text-slate"><%= material.major %></span>
           </div>
           <h1 class="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[1.75rem]"><%= material.title %></h1>
-          <p class="mt-2 text-sm text-slate/85"><%= material.course_name %> · <%= material.course_code %></p>
-          <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-slate/75">
+          <p class="mt-2 text-sm text-slate"><%= material.course_name %> · <%= material.course_code %></p>
+          <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-slate">
             <span class="inline-flex items-center gap-1.5">
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4 3.4 7.7 8 9 4.6-1.3 8-5 8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <%- icon('shieldCheck', 'h-3.5 w-3.5') %>
               Dosen: <%= material.lecturer_name %>
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <%- icon('clock', 'h-3.5 w-3.5') %>
               Estimasi baca <%= readMinutes %> menit
             </span>
           </div>
@@ -33,15 +33,15 @@
         <div class="border-b border-line/70 px-4 pt-3 sm:px-6">
           <div class="no-scrollbar flex gap-1 overflow-x-auto pb-2" role="tablist" aria-label="Mode baca materi">
             <button type="button" class="tab-btn tab-btn-active" data-tab-target="cheat" role="tab" aria-selected="true" aria-controls="panel-cheat">
-              <svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6Z"/></svg>
+              <%- icon('bolt', 'hidden h-4 w-4 sm:block') %>
               Ringkasan<span class="hidden sm:inline">&nbsp;5 menit</span>
             </button>
             <button type="button" class="tab-btn" data-tab-target="full" role="tab" aria-selected="false" aria-controls="panel-full">
-              <svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <%- icon('book', 'hidden h-4 w-4 sm:block') %>
               Modul lengkap<span class="hidden sm:inline">&nbsp;dosen</span>
             </button>
             <button type="button" class="tab-btn" data-tab-target="files" role="tab" aria-selected="false" aria-controls="panel-files">
-              <svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.6 12.3 20.7a6 6 0 0 1-8.5-8.5l8.5-8.5a4 4 0 0 1 5.7 5.7l-8.6 8.5a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+              <%- icon('paperclip', 'hidden h-4 w-4 sm:block') %>
               Lampiran<span class="hidden sm:inline">&nbsp;&amp; referensi</span>
             </button>
           </div>
@@ -49,8 +49,8 @@
 
         <div class="px-5 py-6 sm:px-7 sm:py-8">
           <section id="panel-cheat" data-tab-panel class="animate-fade">
-            <div class="mb-5 flex items-center gap-2 rounded-xl bg-aqua-soft/70 px-4 py-3 text-[12px] text-[#256B70]">
-              <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6Z"/></svg>
+            <div class="mb-5 flex items-center gap-2 rounded-xl bg-aqua-soft/70 px-4 py-3 text-[12px] text-action-hover">
+              <%- icon('bolt', 'h-4 w-4 shrink-0') %>
               Fokus poin kunci, sintaks penting, dan hal yang wajib dihafal sebelum ujian.
             </div>
             <div class="prose-study"><%- cheatHtml %></div>
@@ -63,28 +63,28 @@
           <section id="panel-files" data-tab-panel class="hidden animate-fade">
             <p class="text-sm leading-relaxed text-slate">Unduh lampiran dosen untuk dibaca offline atau dicetak.</p>
             <% if (material.file_url) { %>
-              <a href="<%= material.file_url %>" download class="mt-5 flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 transition hover:border-aqua hover:bg-aqua-soft/40">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blush-soft text-[#8A5754]">
-                  <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>
+              <a href="<%= material.file_url %>" download="<%= material.file_name || 'materi.pdf' %>" class="mt-5 flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 transition hover:border-aqua hover:bg-aqua-soft/40">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-coral-soft text-coral-hover">
+                  <%- icon('fileText', 'h-5 w-5') %>
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-semibold text-ink">Materi Dosen — Pertemuan <%= material.meeting_number %>.pdf</span>
-                  <span class="mt-0.5 block text-[11px] text-slate/75">PDF · ringkasan resmi dari repositori</span>
+                  <span class="block truncate text-sm font-semibold text-ink"><%= material.file_name || 'Materi Dosen (Pertemuan ' + material.meeting_number + ').pdf' %></span>
+                  <span class="mt-0.5 block text-[11px] text-slate">PDF<% if (material.file_size) { %> · <%= formatFileSize(material.file_size) %><% } %> · lampiran resmi dari repositori</span>
                 </span>
-                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-action" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                <%- icon('download', 'h-5 w-5 shrink-0 text-action') %>
               </a>
             <% } else { %>
-              <p class="mt-4 rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs text-slate/75">Lampiran untuk materi ini belum tersedia.</p>
+              <p class="mt-4 rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs text-slate">Lampiran untuk materi ini belum tersedia.</p>
             <% } %>
 
             <% if (related.length) { %>
-              <p class="mt-7 text-xs font-bold uppercase tracking-wide text-slate/80">Materi lain di mata kuliah ini</p>
+              <p class="mt-7 text-xs font-bold uppercase tracking-wide text-slate">Materi lain di mata kuliah ini</p>
               <ul class="mt-2 divide-y divide-line/70">
                 <% related.forEach(function (item) { %>
                   <li>
                     <a href="/materials/<%= item.id %>" class="flex items-center justify-between gap-3 py-3 text-sm text-ink transition hover:text-action">
-                      <span class="truncate">Pertemuan <%= item.meeting_number %> — <%= item.title %></span>
-                      <span class="shrink-0 text-[11px] text-slate/70">Buka →</span>
+                      <span class="truncate">Pertemuan <%= item.meeting_number %> · <%= item.title %></span>
+                      <span class="inline-flex shrink-0 items-center gap-1 text-[11px] text-slate">Buka <%- icon('arrowRight', 'h-3 w-3') %></span>
                     </a>
                   </li>
                 <% }) %>
@@ -96,11 +96,11 @@
 
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <a href="/quiz/setup?material_id=<%= material.id %>" class="btn-primary w-full">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <%- icon('pencil', 'h-4 w-4') %>
           Uji pemahaman dengan kuis
         </a>
         <a href="/partner?course_id=<%= material.course_id %>&material_id=<%= material.id %>" class="btn-outline w-full">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <%- icon('users', 'h-4 w-4') %>
           Cari partner materi ini
         </a>
       </div>
@@ -108,30 +108,29 @@
 
     <aside class="space-y-4 lg:sticky lg:top-24">
       <div class="card p-5">
-        <p class="text-xs font-bold uppercase tracking-wide text-slate/80">Konteks materi</p>
+        <p class="text-xs font-bold uppercase tracking-wide text-slate">Konteks materi</p>
         <dl class="mt-3 space-y-2.5 text-[12.5px]">
-          <div class="flex justify-between gap-3"><dt class="text-slate/70">Fakultas</dt><dd class="text-right font-medium text-ink"><%= material.faculty %></dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-slate/70">Prodi</dt><dd class="text-right font-medium text-ink"><%= material.major %></dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-slate/70">Semester</dt><dd class="text-right font-medium text-ink"><%= material.semester %></dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-slate/70">Mata kuliah</dt><dd class="text-right font-medium text-ink"><%= material.course_code %></dd></div>
-          <div class="flex justify-between gap-3"><dt class="text-slate/70">Pertemuan</dt><dd class="text-right font-medium text-ink"><%= material.meeting_number %></dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate">Prodi</dt><dd class="text-right font-medium text-ink"><%= material.major %></dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate">Semester</dt><dd class="text-right font-medium text-ink"><%= material.semester %></dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate">Mata kuliah</dt><dd class="text-right font-medium text-ink"><%= material.course_code %></dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate">Pertemuan</dt><dd class="text-right font-medium text-ink"><%= material.meeting_number %></dd></div>
         </dl>
       </div>
 
-      <div class="card bg-gradient-to-br from-ink to-[#1C4149] p-5 text-white">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-aqua">Langkah berikutnya</p>
+      <div class="card bg-gradient-to-br from-ink to-[#123C45] p-5 text-white">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-action">Langkah berikutnya</p>
         <p class="mt-2 text-sm font-semibold leading-snug">Sudah paham ringkasannya? Ukur dengan 3–10 soal adaptif.</p>
         <a href="/quiz/setup?material_id=<%= material.id %>" class="btn mt-4 w-full bg-white text-ink hover:bg-aqua-soft">Susun kuis sekarang</a>
       </div>
 
       <% if (related.length) { %>
         <div class="card p-5">
-          <p class="text-xs font-bold uppercase tracking-wide text-slate/80">Masih di mata kuliah ini</p>
+          <p class="text-xs font-bold uppercase tracking-wide text-slate">Masih di mata kuliah ini</p>
           <ul class="mt-3 space-y-2">
             <% related.forEach(function (item) { %>
               <li>
                 <a href="/materials/<%= item.id %>" class="block rounded-lg px-2.5 py-2 text-[12.5px] leading-snug text-slate transition hover:bg-canvas hover:text-ink">
-                  <span class="text-[10px] font-semibold uppercase tracking-wide text-slate/60">Pertemuan <%= item.meeting_number %></span><br>
+                  <span class="text-[10px] font-semibold uppercase tracking-wide text-mist">Pertemuan <%= item.meeting_number %></span><br>
                   <%= item.title %>
                 </a>
               </li>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F7F6F2">
-  <meta name="description" content="Panel admin OceanStudy — kelola materi dan mata kuliah.">
+  <meta name="theme-color" content="#F7F4EC">
+  <meta name="description" content="Panel admin OceanStudy. Kelola materi dan mata kuliah.">
   <meta name="robots" content="noindex, nofollow">
   <title><%= pageTitle %> · Admin OceanStudy</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -20,17 +20,14 @@
 
   <div class="flex min-h-screen flex-col">
     <header class="sticky top-0 z-40 border-b border-line/80 bg-canvas/85 backdrop-blur">
-      <div class="container-page flex h-16 items-center justify-between gap-3">
+      <div class="container-page flex h-16 items-center gap-3 <%= adminShell ? 'justify-between' : 'justify-center' %>">
         <a href="<%= adminShell ? '/admin' : '/admin/login' %>" class="flex shrink-0 items-center gap-2.5" aria-label="OceanStudy admin">
           <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3 4 6.5v5c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5v-5L12 3Z"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
+            <%- icon('shieldCheck', 'h-5 w-5') %>
           </span>
           <span class="flex flex-col leading-none">
             <span class="text-[15px] font-extrabold tracking-tight text-ink">OceanStudy</span>
-            <span class="mt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate/70">Panel admin</span>
+            <span class="mt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-mist">Panel admin</span>
           </span>
         </a>
 
@@ -43,15 +40,13 @@
 
           <div class="flex items-center gap-2">
             <a href="/" class="hidden rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:text-ink sm:inline-flex">Lihat situs</a>
-            <form method="post" action="/admin/logout" class="contents">
+            <form method="post" action="/admin/logout" class="contents" data-confirm-form data-confirm-title="Akhiri sesi admin?" data-confirm="Akses panel admin akan ditutup. Sesi mahasiswa di perangkat ini tetap aktif." data-confirm-accept="Keluar dari panel">
               <input type="hidden" name="_token" value="<%= csrfToken %>">
-              <button type="submit" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:border-blush hover:text-[#6B3F3C]">
+              <button type="submit" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:border-coral hover:text-coral-hover">
                 Keluar
               </button>
             </form>
           </div>
-        <% } else { %>
-          <a href="/" class="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:text-ink">Kembali ke situs</a>
         <% } %>
       </div>
 
@@ -71,15 +66,16 @@
       <%- body %>
     </main>
 
-    <footer class="mt-16 border-t border-line/70 bg-canvas/60">
-      <div class="container-page flex flex-col gap-2 py-6 text-[11.5px] text-slate/80 sm:flex-row sm:items-center sm:justify-between">
-        <p>&copy; <%= currentYear %> OceanStudy — panel admin.</p>
-        <p>Perubahan di sini langsung memengaruhi data yang dilihat mahasiswa.</p>
+    <footer class="mt-auto border-t border-line/70 bg-canvas/60">
+      <div class="container-page flex items-center justify-center py-4 text-center text-[11.5px] text-slate">
+        <p>Panel admin OceanStudy. Perubahan langsung berlaku untuk mahasiswa.</p>
       </div>
     </footer>
   </div>
 
   <div id="toast-root" class="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4" aria-live="polite"></div>
+
+  <%- include('partials/confirm-dialog') %>
 
   <script type="application/json" id="app-context"><%- JSON.stringify({
     csrfToken: csrfToken,

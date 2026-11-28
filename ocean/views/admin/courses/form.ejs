@@ -1,5 +1,5 @@
 <div class="container-page py-7 lg:py-9">
-  <nav class="flex items-center gap-1.5 text-[11.5px] text-slate/70" aria-label="Breadcrumb">
+  <nav class="flex items-center gap-1.5 text-[11.5px] text-slate" aria-label="Breadcrumb">
     <a href="/admin" class="hover:text-ink">Dashboard</a>
     <span aria-hidden="true">/</span>
     <a href="/admin/courses" class="hover:text-ink">Mata kuliah</a>
@@ -18,8 +18,8 @@
   </header>
 
   <% if (Object.keys(errors).length > 0) { %>
-    <div class="mt-5 flex items-start gap-3 rounded-xl border border-blush bg-blush-soft px-4 py-3.5 text-[12.5px] text-[#6B3F3C]" role="alert">
-      <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B07976]"></span>
+    <div class="mt-5 flex items-start gap-3 rounded-xl border border-coral bg-coral-soft px-4 py-3.5 text-[12.5px] text-coral-hover" role="alert">
+      <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-coral"></span>
       <div>
         <p class="font-semibold">Mata kuliah belum bisa disimpan.</p>
         <p class="mt-0.5">Periksa kolom yang ditandai, lalu kirim ulang.</p>
@@ -32,45 +32,49 @@
 
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
-        <label for="course-faculty" class="field-label">Fakultas</label>
-        <input id="course-faculty" name="faculty" value="<%= values.faculty %>" class="field <%= errors.faculty ? 'border-blush' : '' %>" placeholder="Contoh: Fakultas Teknik" maxlength="80" aria-invalid="<%= errors.faculty ? 'true' : 'false' %>" aria-describedby="course-faculty-error">
-        <p id="course-faculty-error" class="mt-1.5 text-[11.5px] font-medium text-[#8A5350] <%= errors.faculty ? '' : 'hidden' %>"><%= errors.faculty || '' %></p>
-      </div>
-
-      <div>
         <label for="course-major" class="field-label">Program studi</label>
-        <input id="course-major" name="major" value="<%= values.major %>" class="field <%= errors.major ? 'border-blush' : '' %>" placeholder="Contoh: Informatika" maxlength="80" aria-invalid="<%= errors.major ? 'true' : 'false' %>" aria-describedby="course-major-error">
-        <p id="course-major-error" class="mt-1.5 text-[11.5px] font-medium text-[#8A5350] <%= errors.major ? '' : 'hidden' %>"><%= errors.major || '' %></p>
+        <select id="course-major" name="major" class="field <%= errors.major ? 'border-coral' : '' %>" aria-invalid="<%= errors.major ? 'true' : 'false' %>" aria-describedby="course-major-error">
+          <option value="" disabled <%= values.major ? '' : 'selected' %>>Pilih program studi</option>
+          <% prodiOptions.forEach(function (prodi) { %>
+            <option value="<%= prodi.name %>" <%= values.major === prodi.name ? 'selected' : '' %>><%= prodi.name %></option>
+          <% }) %>
+        </select>
+        <p id="course-major-error" class="mt-1.5 text-[11.5px] font-medium text-coral-hover <%= errors.major ? '' : 'hidden' %>"><%= errors.major || '' %></p>
       </div>
 
       <div>
         <label for="course-semester" class="field-label">Semester</label>
-        <input id="course-semester" name="semester" type="number" min="1" max="8" inputmode="numeric" value="<%= values.semester %>" class="field <%= errors.semester ? 'border-blush' : '' %>" aria-invalid="<%= errors.semester ? 'true' : 'false' %>" aria-describedby="course-semester-error">
-        <p id="course-semester-error" class="mt-1.5 text-[11.5px] font-medium text-[#8A5350] <%= errors.semester ? '' : 'hidden' %>"><%= errors.semester || '' %></p>
+        <select id="course-semester" name="semester" class="field <%= errors.semester ? 'border-coral' : '' %>" aria-invalid="<%= errors.semester ? 'true' : 'false' %>" aria-describedby="course-semester-error">
+          <option value="" disabled <%= values.semester ? '' : 'selected' %>>Pilih semester</option>
+          <% semesterOptions.forEach(function (semester) { %>
+            <option value="<%= semester %>" <%= Number(values.semester) === semester ? 'selected' : '' %>><%= semester %></option>
+          <% }) %>
+        </select>
+        <p id="course-semester-error" class="mt-1.5 text-[11.5px] font-medium text-coral-hover <%= errors.semester ? '' : 'hidden' %>"><%= errors.semester || '' %></p>
       </div>
 
       <div>
         <label for="course-code" class="field-label">Kode mata kuliah</label>
-        <input id="course-code" name="courseCode" value="<%= values.courseCode %>" class="field font-mono uppercase <%= errors.courseCode ? 'border-blush' : '' %>" placeholder="Contoh: IF-201" maxlength="20" aria-invalid="<%= errors.courseCode ? 'true' : 'false' %>" aria-describedby="course-code-error">
-        <p id="course-code-error" class="mt-1.5 text-[11.5px] font-medium text-[#8A5350] <%= errors.courseCode ? '' : 'hidden' %>"><%= errors.courseCode || '' %></p>
+        <input id="course-code" name="courseCode" value="<%= values.courseCode %>" class="field font-mono uppercase <%= errors.courseCode ? 'border-coral' : '' %>" placeholder="Contoh: IF201" maxlength="20" aria-invalid="<%= errors.courseCode ? 'true' : 'false' %>" aria-describedby="course-code-error">
+        <p id="course-code-error" class="mt-1.5 text-[11.5px] font-medium text-coral-hover <%= errors.courseCode ? '' : 'hidden' %>"><%= errors.courseCode || '' %></p>
       </div>
 
-      <div class="sm:col-span-2">
+      <div>
         <label for="course-name" class="field-label">Nama mata kuliah</label>
-        <input id="course-name" name="courseName" value="<%= values.courseName %>" class="field <%= errors.courseName ? 'border-blush' : '' %>" placeholder="Contoh: Basis Data" maxlength="150" aria-invalid="<%= errors.courseName ? 'true' : 'false' %>" aria-describedby="course-name-error">
-        <p id="course-name-error" class="mt-1.5 text-[11.5px] font-medium text-[#8A5350] <%= errors.courseName ? '' : 'hidden' %>"><%= errors.courseName || '' %></p>
+        <input id="course-name" name="courseName" value="<%= values.courseName %>" class="field <%= errors.courseName ? 'border-coral' : '' %>" placeholder="Contoh: Basis Data" maxlength="150" aria-invalid="<%= errors.courseName ? 'true' : 'false' %>" aria-describedby="course-name-error">
+        <p id="course-name-error" class="mt-1.5 text-[11.5px] font-medium text-coral-hover <%= errors.courseName ? '' : 'hidden' %>"><%= errors.courseName || '' %></p>
       </div>
 
       <div class="sm:col-span-2">
         <label for="course-lecturer" class="field-label">Dosen pengampu</label>
-        <input id="course-lecturer" name="lecturerName" value="<%= values.lecturerName %>" class="field <%= errors.lecturerName ? 'border-blush' : '' %>" placeholder="Contoh: Dr. Rani Kusuma" maxlength="120" aria-invalid="<%= errors.lecturerName ? 'true' : 'false' %>" aria-describedby="course-lecturer-error">
-        <p id="course-lecturer-error" class="mt-1.5 text-[11.5px] font-medium text-[#8A5350] <%= errors.lecturerName ? '' : 'hidden' %>"><%= errors.lecturerName || '' %></p>
+        <input id="course-lecturer" name="lecturerName" value="<%= values.lecturerName %>" class="field <%= errors.lecturerName ? 'border-coral' : '' %>" placeholder="Contoh: Dr. Rani Kusuma" maxlength="120" aria-invalid="<%= errors.lecturerName ? 'true' : 'false' %>" aria-describedby="course-lecturer-error">
+        <p id="course-lecturer-error" class="mt-1.5 text-[11.5px] font-medium text-coral-hover <%= errors.lecturerName ? '' : 'hidden' %>"><%= errors.lecturerName || '' %></p>
       </div>
     </div>
 
     <div class="mt-5 flex flex-col gap-2 border-t border-line/70 pt-5 sm:flex-row sm:items-center sm:justify-between">
-      <p class="text-[11.5px] leading-relaxed text-slate/70">
-        Kombinasi fakultas, prodi, semester, dan nama tidak boleh sama.
+      <p class="text-[11.5px] leading-relaxed text-slate">
+        Kombinasi prodi, semester, dan nama tidak boleh sama.
       </p>
       <div class="flex gap-2">
         <a href="/admin/courses" class="btn-outline text-xs">Batal</a>

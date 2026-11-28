@@ -1,0 +1,90 @@
+<div class="container-page py-10 sm:py-14">
+  <div class="mx-auto grid max-w-4xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+    <section class="hidden lg:block">
+      <a href="/" class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-action hover:text-action-hover">
+        <%- icon('arrowLeft', 'h-4 w-4') %>
+        Kembali ke halaman masuk
+      </a>
+      <h1 class="mt-5 text-3xl font-extrabold leading-tight tracking-tight text-ink">Lupa token?<br>Minta tautan reset.</h1>
+      <p class="mt-4 max-w-sm text-sm leading-relaxed text-slate">
+        Masukkan identitas yang sama seperti saat mendaftar, lalu tautan reset dikirim ke email terdaftar.
+      </p>
+
+      <ul class="mt-7 space-y-3 text-[13px] leading-relaxed text-slate">
+        <li class="flex gap-2.5">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-aqua-soft text-action-hover"><%- icon('check', 'h-3 w-3') %></span>
+          Tautan reset berlaku 15 menit dan hanya bisa dipakai sekali.
+        </li>
+        <li class="flex gap-2.5">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-aqua-soft text-action-hover"><%- icon('check', 'h-3 w-3') %></span>
+          Email terkunci pada email pertama yang terdaftar. Email berbeda akan ditolak.
+        </li>
+        <li class="flex gap-2.5">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-aqua-soft text-action-hover"><%- icon('check', 'h-3 w-3') %></span>
+          Bila SMTP belum diatur, tautan juga dicetak di terminal server untuk keperluan demo.
+        </li>
+      </ul>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="border-b border-line/80 bg-gradient-to-br from-aqua-soft/60 via-surface to-surface px-6 py-5">
+        <a href="/" class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-action hover:text-action-hover lg:hidden">
+          <%- icon('arrowLeft', 'h-3.5 w-3.5') %>
+          Kembali
+        </a>
+        <h2 class="mt-2 text-xl font-extrabold tracking-tight text-ink lg:mt-0">Minta tautan reset</h2>
+        <p class="mt-1 text-[12px] leading-relaxed text-slate">Data harus cocok dengan akun terdaftar agar tautan dikirim.</p>
+      </div>
+
+      <form method="post" action="/forgot-token" class="space-y-4 px-6 py-6" novalidate>
+        <input type="hidden" name="_token" value="<%= csrfToken %>">
+
+        <div>
+          <label for="forgot-name" class="field-label">Nama lengkap</label>
+          <input id="forgot-name" name="name" type="text" class="field <%= errors.name ? 'border-coral' : '' %>" value="<%= values.name || '' %>" placeholder="Contoh: Nadia Prameswari" autocomplete="name" maxlength="80" required aria-invalid="<%= errors.name ? 'true' : 'false' %>">
+          <% if (errors.name) { %><p class="mt-1.5 text-[11.5px] font-medium text-coral-hover"><%= errors.name %></p><% } %>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="forgot-major" class="field-label">Program studi</label>
+            <select id="forgot-major" name="major" class="field <%= errors.major ? 'border-coral' : '' %>" required aria-invalid="<%= errors.major ? 'true' : 'false' %>">
+              <option value="" disabled <%= values.major ? '' : 'selected' %>>Pilih prodi</option>
+              <% academic.prodi.forEach(function (prodi) { %>
+                <option value="<%= prodi.name %>" <%= values.major === prodi.name ? 'selected' : '' %>><%= prodi.name %></option>
+              <% }) %>
+            </select>
+            <% if (errors.major) { %><p class="mt-1.5 text-[11.5px] font-medium text-coral-hover"><%= errors.major %></p><% } %>
+          </div>
+          <div>
+            <label for="forgot-semester" class="field-label">Semester</label>
+            <select id="forgot-semester" name="semester" class="field <%= errors.semester ? 'border-coral' : '' %>" required aria-invalid="<%= errors.semester ? 'true' : 'false' %>">
+              <option value="" disabled <%= values.semester ? '' : 'selected' %>>Pilih</option>
+              <% semesters.forEach(function (semester) { %>
+                <option value="<%= semester %>" <%= Number(values.semester) === semester ? 'selected' : '' %>><%= semester %></option>
+              <% }) %>
+            </select>
+            <% if (errors.semester) { %><p class="mt-1.5 text-[11.5px] font-medium text-coral-hover"><%= errors.semester %></p><% } %>
+          </div>
+        </div>
+
+        <div>
+          <label for="forgot-email" class="field-label">Email terdaftar</label>
+          <input id="forgot-email" name="email" type="email" class="field <%= errors.email ? 'border-coral' : '' %>" value="<%= values.email || '' %>" placeholder="nama@kampus.ac.id" autocomplete="email" maxlength="190" required aria-invalid="<%= errors.email ? 'true' : 'false' %>">
+          <p class="mt-1.5 text-[11px] leading-relaxed text-slate">Harus sama dengan email saat mendaftar. Email tidak bisa diganti lewat halaman ini.</p>
+          <% if (errors.email) { %><p class="mt-1.5 text-[11.5px] font-medium text-coral-hover"><%= errors.email %></p><% } %>
+        </div>
+
+        <button type="submit" class="btn-primary w-full">
+          Kirim tautan reset
+          <%- icon('arrowRight', 'h-4 w-4') %>
+        </button>
+
+        <p class="text-center text-[11.5px] leading-relaxed text-slate">
+          Ingat token Anda?
+          <a href="/" class="font-semibold text-action hover:text-action-hover">Masuk di sini</a>
+        </p>
+      </form>
+    </section>
+  </div>
+</div>

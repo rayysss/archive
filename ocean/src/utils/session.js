@@ -1,8 +1,26 @@
+import crypto from 'node:crypto';
 import session from 'express-session';
-import { pool } from '../db.js';
-import { config } from '../config.js';
+import { pool } from '../config/database.js';
+import { config } from '../config/index.js';
 
 const DEFAULT_TTL = 7 * 24 * 60 * 60 * 1000;
+
+export const SESSION_COOKIE_NAME = 'ocean.sid';
+
+export const sessionCookieOptions = Object.freeze({
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: false,
+  path: '/',
+  maxAge: DEFAULT_TTL,
+});
+
+export const sessionCookieClearOptions = Object.freeze({
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: false,
+  path: '/',
+});
 
 export class MySQLSessionStore extends session.Store {
   constructor() {
@@ -67,17 +85,51 @@ export class MySQLSessionStore extends session.Store {
 
 export function createSessionMiddleware() {
   return session({
-    name: 'ocean.sid',
+    name: SESSION_COOKIE_NAME,
     secret: config.sessionSecret,
     store: new MySQLSessionStore(),
     resave: false,
     saveUninitialized: true,
     rolling: true,
-    cookie: {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: false,
-      maxAge: DEFAULT_TTL,
-    },
+    cookie: { ...sessionCookieOptions },
   });
+}
+
+export function regenerateSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+/**
+ * Memutar ID sesi setelah login sukses, tetapi mempertahankan sesi admin
+ * dan flash yang mungkin aktif di browser yang sama.
+ */
+export async function startUserSession(req, userId) {
+  const isAdmin = Boolean(req.session?.isAdmin);
+  const adminAt = req.session?.adminAt;
+  const returnTo = req.session?.returnTo;
+  const pendingFlash = Array.isArray(req.session?.flash) ? req.session.flash : [];
+
+  await regenerateSession(req);
+
+  req.session.userId = userId;
+  // Token CSRF baru agar respons JSON login/registrasi bisa langsung
+  // dipakai tanpa memuat ulang halaman.
+  req.session.csrfToken = crypto.randomBytes(24).toString('hex');
+
+  if (returnTo) {
+    req.session.returnTo = returnTo;
+  }
+
+  if (pendingFlash.length > 0) {
+    req.session.flash = pendingFlash;
+  }
+
+  if (isAdmin) {
+    req.session.isAdmin = true;
+    req.session.adminAt = adminAt;
+  }
+
+  return returnTo || '/menu';
 }

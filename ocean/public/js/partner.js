@@ -7,7 +7,6 @@ if (form) {
   const submitButton = form.querySelector('[data-submit]');
   const submitLabel = form.querySelector('[data-submit-label]');
 
-  const facultySelect = document.getElementById('partner-faculty');
   const majorSelect = document.getElementById('partner-major');
   const semesterSelect = document.getElementById('partner-semester');
   const courseSelect = document.getElementById('partner-course');
@@ -15,17 +14,6 @@ if (form) {
 
   const courseOptions = Array.from(courseSelect.options).filter((option) => option.value !== '');
   const materialOptions = Array.from(materialSelect.options).filter((option) => option.value !== '');
-  const majorsByFaculty = new Map();
-  const allMajors = new Set();
-
-  for (const option of courseOptions) {
-    const faculty = option.dataset.faculty || '';
-    const major = option.dataset.major || '';
-    if (!major) continue;
-    allMajors.add(major);
-    if (!majorsByFaculty.has(faculty)) majorsByFaculty.set(faculty, new Set());
-    majorsByFaculty.get(faculty).add(major);
-  }
 
   let requestId = null;
 
@@ -50,37 +38,12 @@ if (form) {
     if (submitLabel) submitLabel.textContent = busy ? label : 'Cari partner sekarang';
   }
 
-  function rebuildMajors() {
-    const selected = majorSelect.value;
-    const faculty = facultySelect.value;
-    const available = faculty
-      ? Array.from(majorsByFaculty.get(faculty) || [])
-      : Array.from(allMajors);
-
-    majorSelect.innerHTML = '';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = faculty ? 'Semua prodi di fakultas ini' : 'Pilih prodi';
-    majorSelect.appendChild(placeholder);
-
-    for (const major of available.sort()) {
-      const option = document.createElement('option');
-      option.value = major;
-      option.textContent = major;
-      majorSelect.appendChild(option);
-    }
-
-    majorSelect.value = available.includes(selected) ? selected : '';
-  }
-
   function syncCourses() {
-    const faculty = facultySelect.value;
     const major = majorSelect.value;
     const semester = Number(semesterSelect.value) || 0;
 
     for (const option of courseOptions) {
-      const matches = (!faculty || option.dataset.faculty === faculty)
-        && (!major || option.dataset.major === major)
+      const matches = (!major || option.dataset.major === major)
         && (!semester || Number(option.dataset.semester) === semester);
 
       option.hidden = !matches;
@@ -112,15 +75,9 @@ if (form) {
   }
 
   function syncAll() {
-    rebuildMajors();
     syncCourses();
     syncMaterials();
   }
-
-  facultySelect.addEventListener('change', () => {
-    setError('');
-    syncAll();
-  });
 
   majorSelect.addEventListener('change', () => {
     setError('');
@@ -139,11 +96,8 @@ if (form) {
     const option = courseSelect.selectedOptions[0];
 
     if (option && option.value) {
-      const faculty = option.dataset.faculty || '';
       const major = option.dataset.major || '';
 
-      if (faculty) facultySelect.value = faculty;
-      rebuildMajors();
       if (major) majorSelect.value = major;
       if (option.dataset.semester) semesterSelect.value = option.dataset.semester;
     }
@@ -194,6 +148,29 @@ if (form) {
       button.addEventListener('click', () => loadMore(button));
     });
 
+    resultEl.querySelectorAll('[data-join]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        const original = button.textContent;
+        button.textContent = 'Bergabung...';
+
+        try {
+          const payload = await window.Ocean.csrfFetch('/api/match/join', {
+            method: 'POST',
+            body: JSON.stringify({
+              roomId: Number(button.dataset.join),
+              requestId: Number(button.dataset.request),
+            }),
+          });
+          window.location.href = payload.redirectTo || `/room/${payload.roomId}`;
+        } catch (error) {
+          window.Ocean.toast(error.message, { type: 'error' });
+          button.disabled = false;
+          button.textContent = original;
+        }
+      });
+    });
+
     resultEl.querySelectorAll('[data-edit]').forEach((button) => {
       button.addEventListener('click', () => {
         resultEl.classList.add('hidden');
@@ -205,27 +182,27 @@ if (form) {
 
   function offerCard(offer) {
     return `
-      <article class="card overflow-hidden border-blush/70">
-        <div class="flex items-center justify-between gap-2 border-b border-blush/40 bg-blush-soft/60 px-5 py-2.5">
-          <span class="badge-blush">Tawaran partner</span>
-          <span class="text-[10px] font-semibold uppercase tracking-wide text-[#8A5754]">${offer.sameCourse ? 'Mata kuliah sama' : 'Prodi & semester sama'}</span>
+      <article class="card overflow-hidden border-coral/70">
+        <div class="flex items-center justify-between gap-2 border-b border-coral/40 bg-coral-soft/60 px-5 py-2.5">
+          <span class="badge-coral">Tawaran partner</span>
+          <span class="text-[10px] font-semibold uppercase tracking-wide text-coral-hover">${offer.sameCourse ? 'Mata kuliah sama' : 'Prodi & semester sama'}</span>
         </div>
         <div class="p-5">
           <div class="flex items-start gap-3">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blush-soft text-sm font-bold text-[#7A4A47]">${escapeHtml(initials(offer.name))}</span>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-coral-soft text-sm font-bold text-coral-hover">${escapeHtml(initials(offer.name))}</span>
             <div class="min-w-0 flex-1">
               <p class="text-sm font-bold text-ink">${escapeHtml(offer.name)}</p>
-              <p class="mt-0.5 text-[11.5px] text-slate/80">Semester ${escapeHtml(offer.semester)} · ${escapeHtml(offer.major)}</p>
+              <p class="mt-0.5 text-[11.5px] text-slate">Semester ${escapeHtml(offer.semester)} · ${escapeHtml(offer.major)}</p>
             </div>
           </div>
           <div class="mt-3 grid gap-2 rounded-xl bg-canvas/70 px-3.5 py-3 text-[11.5px] text-slate sm:grid-cols-2">
-            <p><span class="block text-[10px] font-semibold uppercase tracking-wide text-slate/60">Sedang dipelajari</span>${escapeHtml(offer.courseName || '-')}</p>
-            <p><span class="block text-[10px] font-semibold uppercase tracking-wide text-slate/60">Materi</span>${escapeHtml(offer.materialTitle || 'Level mata kuliah')}</p>
+            <p><span class="block text-[10px] font-semibold uppercase tracking-wide text-mist">Sedang dipelajari</span>${escapeHtml(offer.courseName || '-')}</p>
+            <p><span class="block text-[10px] font-semibold uppercase tracking-wide text-mist">Materi</span>${escapeHtml(offer.materialTitle || 'Level mata kuliah')}</p>
           </div>
-          <p class="mt-3 text-[12px] leading-relaxed text-slate/85">${escapeHtml(offer.reason)}</p>
-          <button type="button" data-accept="${escapeHtml(offer.id)}" class="btn-blush mt-4 w-full">
+          <p class="mt-3 text-[12px] leading-relaxed text-slate">${escapeHtml(offer.reason)}</p>
+          <button type="button" data-accept="${escapeHtml(offer.id)}" class="btn-coral mt-4 w-full">
             Terima &amp; mulai chat
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </div>
       </article>`;
@@ -236,7 +213,7 @@ if (form) {
       <div class="animate-rise">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span class="badge-blush">Prioritas 2 · Tawaran sebelum match</span>
+            <span class="badge-coral">Prioritas 2 · Tawaran sebelum match</span>
             <h2 class="mt-2 text-xl font-extrabold tracking-tight text-ink">Belum ada materi yang persis sama.</h2>
             <p class="mt-1 max-w-xl text-sm leading-relaxed text-slate">Tetapi ada mahasiswa yang aktif dan relevan. Pilih satu untuk membuka ruang chat, atau minta rekomendasi lain.</p>
           </div>
@@ -248,7 +225,7 @@ if (form) {
         <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           ${offers.map(offerCard).join('')}
         </div>
-        <p class="mt-4 text-[11px] leading-relaxed text-slate/65">Chat hanya terbuka setelah kamu menekan "Terima &amp; mulai chat". Semester kandidat tidak melampaui semestermu.</p>
+        <p class="mt-4 text-[11px] leading-relaxed text-mist">Chat hanya terbuka setelah kamu menekan "Terima &amp; mulai chat". Semester kandidat tidak melampaui semestermu.</p>
       </div>
     `);
 
@@ -258,15 +235,58 @@ if (form) {
   function renderNone() {
     showResult(`
       <div class="card animate-rise px-6 py-10 text-center">
-        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-aqua-soft text-aqua">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-aqua-soft text-action-hover">
           <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
         </span>
         <h2 class="mt-3 text-lg font-bold text-ink">Belum ada partner yang tersedia.</h2>
-        <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate/80">
+        <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate">
           Permintaanmu tetap tersimpan. Coba cari lagi beberapa saat lagi, atau perluas ke mata kuliah lain di semester yang sama.
         </p>
         <div class="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
           <button type="button" data-more class="btn-primary">Cari lagi</button>
+          <button type="button" data-edit class="btn-outline">Ubah pencarian</button>
+        </div>
+      </div>
+    `);
+
+    bindResultActions();
+  }
+
+  function renderJoin(payload) {
+    const topic = [payload.courseName, payload.materialTitle].filter(Boolean).map(escapeHtml).join(' · ');
+
+    showResult(`
+      <div class="card animate-rise overflow-hidden border-aqua/50">
+        <div class="border-b border-aqua/30 bg-aqua-soft/60 px-6 py-5">
+          <span class="badge-aqua">Grup siap bergabung</span>
+          <h2 class="mt-2 text-xl font-extrabold tracking-tight text-ink">Ada grup aktif untuk topik ini.</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate">${topic}</p>
+        </div>
+        <div class="flex flex-col gap-4 px-6 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-sm font-bold text-ink">${escapeHtml(String(payload.memberCount))}/${escapeHtml(String(payload.capacity))} anggota</p>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <button type="button" data-join="${escapeHtml(payload.roomId)}" data-request="${escapeHtml(payload.requestId)}" class="btn-primary">Gabung room</button>
+            <button type="button" data-edit class="btn-outline">Ubah pencarian</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    bindResultActions();
+  }
+
+  function renderWaiting(payload) {
+    showResult(`
+      <div class="card animate-rise px-6 py-9 text-center">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-aqua-soft text-action-hover">
+          <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <h2 class="mt-3 text-lg font-bold text-ink">Menunggu anggota grup.</h2>
+        <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate">
+          ${escapeHtml(String(payload.waitingCount))} dari ${escapeHtml(String(payload.required))} anggota siap.
+          Ruang terbuka otomatis saat kuorum terpenuhi, dan kamu akan menerima notifikasi.
+        </p>
+        <div class="mt-5 flex justify-center">
           <button type="button" data-edit class="btn-outline">Ubah pencarian</button>
         </div>
       </div>
@@ -302,15 +322,15 @@ if (form) {
     event.preventDefault();
     setError('');
 
-    const faculty = facultySelect.value;
     const major = majorSelect.value;
     const semester = Number(semesterSelect.value) || 0;
     const courseId = Number(courseSelect.value) || 0;
     const materialId = Number(materialSelect.value) || null;
     const groupSize = Number(form.querySelector('input[name="groupSize"]:checked')?.value || 2);
 
-    if (!faculty || !major) {
-      setError('Lengkapi fakultas dan program studi.');
+    if (!major) {
+      setError('Pilih program studi: Informatika atau Sistem Informasi.');
+      majorSelect.focus();
       return;
     }
     if (!semester) {
@@ -334,19 +354,26 @@ if (form) {
 
       if (payload.status === 'matched') {
         const partner = payload.partner || {};
+        const participants = Array.isArray(payload.participants) ? payload.participants : [];
+        const isGroup = Number(payload.groupSize) >= 3 && participants.length > 0;
+
+        const people = isGroup
+          ? `<ul class="mt-2 grid gap-1 text-[11.5px] text-slate sm:grid-cols-2">${participants.map((participant) => `<li>${escapeHtml(participant.name)}</li>`).join('')}</ul>`
+          : `<p class="mt-0.5 text-[11.5px] text-slate">Semester ${escapeHtml(partner.semester || '-')} · ${escapeHtml(partner.materialTitle || '')}</p>`;
+
         showResult(`
           <div class="card animate-rise overflow-hidden border-aqua/50">
             <div class="border-b border-aqua/30 bg-aqua-soft/60 px-6 py-5">
-              <span class="badge-aqua">Match ditemukan</span>
-              <h2 class="mt-2 text-xl font-extrabold tracking-tight text-ink">Kalian mempelajari materi yang sama.</h2>
+              <span class="badge-aqua">${isGroup ? 'Grup terbentuk' : 'Match ditemukan'}</span>
+              <h2 class="mt-2 text-xl font-extrabold tracking-tight text-ink">${isGroup ? 'Grup belajar siap dimulai.' : 'Kalian mempelajari materi yang sama.'}</h2>
             </div>
             <div class="flex flex-col gap-4 px-6 py-6 sm:flex-row sm:items-center sm:justify-between">
               <div class="min-w-0">
-                <p class="text-sm font-bold text-ink">${escapeHtml(partner.name || 'Partner')}</p>
-                <p class="mt-0.5 text-[11.5px] text-slate/80">Semester ${escapeHtml(partner.semester || '-')} · ${escapeHtml(partner.materialTitle || '')}</p>
-                <p class="mt-1 text-[11px] text-slate/65">${escapeHtml(partner.courseName || '')}</p>
+                <p class="text-sm font-bold text-ink">${isGroup ? `${escapeHtml(String(participants.length))}/${escapeHtml(String(payload.groupSize))} anggota` : escapeHtml(partner.name || 'Partner')}</p>
+                ${people}
+                <p class="mt-1 text-[11px] text-mist">${escapeHtml(payload.courseName || partner.courseName || '')}</p>
               </div>
-              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#256B70]">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-action-hover">
                 <span class="h-2 w-2 animate-pulse rounded-full bg-aqua"></span>
                 Membuka ruang chat...
               </div>
@@ -362,7 +389,11 @@ if (form) {
 
       requestId = payload.requestId;
 
-      if (payload.status === 'offered' && payload.offers?.length) {
+      if (payload.status === 'join') {
+        renderJoin(payload);
+      } else if (payload.status === 'waiting') {
+        renderWaiting(payload);
+      } else if (payload.status === 'offered' && payload.offers?.length) {
         renderOffers(payload.offers);
       } else {
         renderNone();

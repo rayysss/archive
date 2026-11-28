@@ -1,7 +1,7 @@
 {
   "name": "oceanstudy",
-  "version": "2.1.0",
-  "description": "OceanStudy — ruang belajar kolaboratif mahasiswa: materi dosen, kuis adaptif, dan partner belajar.",
+  "version": "3.0.0",
+  "description": "OceanStudy. Ruang belajar kolaboratif mahasiswa: materi dosen, kuis adaptif, dan partner belajar.",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
@@ -11,6 +11,7 @@
     "demo": "npm run css:build && node src/server.js",
     "db:init": "node src/scripts/initDb.js",
     "db:reset": "node src/scripts/initDb.js --force",
+    "uploads:prune": "node src/scripts/pruneUploads.js",
     "css:build": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --minify",
     "css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --watch",
     "test": "node tests/smoke.mjs",
@@ -35,7 +36,9 @@
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
     "marked": "^15.0.7",
+    "multer": "^2.5.0",
     "mysql2": "^3.14.1",
+    "nodemailer": "^10.6.1",
     "pdfkit": "^0.16.0",
     "sanitize-html": "^2.14.0",
     "socket.io": "^4.8.1"

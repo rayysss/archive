@@ -53,8 +53,8 @@
     @apply btn text-slate hover:bg-canvas hover:text-ink;
   }
 
-  .btn-blush {
-    @apply btn bg-blush text-[#4A2E2D] hover:bg-[#C89F9E];
+  .btn-coral {
+    @apply btn bg-coral text-white hover:bg-coral-hover active:bg-coral-hover;
   }
 
   .badge {
@@ -62,15 +62,15 @@
   }
 
   .badge-aqua {
-    @apply badge bg-aqua-soft text-[#256B70];
+    @apply badge bg-aqua-soft text-action-hover;
   }
 
-  .badge-blush {
-    @apply badge bg-blush-soft text-[#7A4A47];
+  .badge-coral {
+    @apply badge bg-coral-soft text-coral-hover;
   }
 
-  .badge-lavender {
-    @apply badge bg-[#F1EFF3] text-[#5F5768];
+  .badge-sand {
+    @apply badge bg-sand text-ink;
   }
 
   .field {
@@ -111,11 +111,11 @@
   }
 
   .prose-study pre {
-    @apply mb-4 overflow-x-auto rounded-xl bg-[#F1F4F4] p-4 font-mono text-[12.5px] leading-relaxed text-ink;
+    @apply mb-4 overflow-x-auto rounded-xl border border-line bg-canvas p-4 font-mono text-[12.5px] leading-relaxed text-ink;
   }
 
   .prose-study code {
-    @apply rounded bg-[#EEF2F2] px-1.5 py-0.5 font-mono text-[0.85em] text-ink;
+    @apply rounded bg-canvas px-1.5 py-0.5 font-mono text-[0.85em] text-ink;
   }
 
   .prose-study pre code {

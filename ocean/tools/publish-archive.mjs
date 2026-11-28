@@ -98,6 +98,19 @@ if (currentBranch !== branch) {
   git(['checkout', branch], { stdio: 'inherit' });
 }
 
+// Selaraskan dengan perubahan yang dibuat langsung di GitHub, bila ada.
+try {
+  git(['fetch', 'origin', branch], { stdio: 'inherit' });
+  const behind = git(['rev-list', '--count', `HEAD..origin/${branch}`]).trim();
+
+  if (behind !== '0') {
+    log(`Menyelaraskan ${behind} commit dari origin/${branch}`);
+    git(['merge', '--ff-only', `origin/${branch}`], { stdio: 'inherit' });
+  }
+} catch {
+  log(`Peringatan: gagal menyelaraskan dengan origin/${branch}. Push bisa ditolak; lihat pesan di akhir.`);
+}
+
 // 2. Salin proyek ke <repo>/ocean.
 log(`Salin ${projectDir} -> ${targetDir}`);
 fs.rmSync(targetDir, { recursive: true, force: true });

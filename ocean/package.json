@@ -1,0 +1,46 @@
+{
+  "name": "oceanstudy",
+  "version": "2.1.0",
+  "description": "OceanStudy — ruang belajar kolaboratif mahasiswa: materi dosen, kuis adaptif, dan partner belajar.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "build": "npm run css:build",
+    "demo": "npm run css:build && node src/server.js",
+    "db:init": "node src/scripts/initDb.js",
+    "db:reset": "node src/scripts/initDb.js --force",
+    "css:build": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --minify",
+    "css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --watch",
+    "test": "node tests/smoke.mjs",
+    "visual": "node tools/visual-check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "oceanstudy",
+    "education",
+    "adaptive-quiz",
+    "study-partner"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "compression": "^1.7.5",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "marked": "^15.0.7",
+    "mysql2": "^3.14.1",
+    "pdfkit": "^0.16.0",
+    "sanitize-html": "^2.14.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.1",
+    "tailwindcss": "^3.4.17"
+  }
+}

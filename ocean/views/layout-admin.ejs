@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F6F2">
+  <meta name="description" content="Panel admin OceanStudy — kelola materi dan mata kuliah.">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= pageTitle %> · Admin OceanStudy</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="min-h-full">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
+    Lompat ke konten utama
+  </a>
+
+  <div class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-40 border-b border-line/80 bg-canvas/85 backdrop-blur">
+      <div class="container-page flex h-16 items-center justify-between gap-3">
+        <a href="<%= adminShell ? '/admin' : '/admin/login' %>" class="flex shrink-0 items-center gap-2.5" aria-label="OceanStudy admin">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3 4 6.5v5c0 5 3.4 8.4 8 9.5 4.6-1.1 8-4.5 8-9.5v-5L12 3Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="flex flex-col leading-none">
+            <span class="text-[15px] font-extrabold tracking-tight text-ink">OceanStudy</span>
+            <span class="mt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate/70">Panel admin</span>
+          </span>
+        </a>
+
+        <% if (adminShell) { %>
+          <nav class="hidden items-center gap-1 md:flex" aria-label="Navigasi admin">
+            <a href="/admin" class="<%= currentPath === '/admin' ? 'bg-ink text-white' : 'text-slate hover:bg-surface hover:text-ink' %> rounded-lg px-3 py-2 text-[12.5px] font-semibold transition">Dashboard</a>
+            <a href="/admin/materials" class="<%= currentPath.startsWith('/admin/materials') ? 'bg-ink text-white' : 'text-slate hover:bg-surface hover:text-ink' %> rounded-lg px-3 py-2 text-[12.5px] font-semibold transition">Materi</a>
+            <a href="/admin/courses" class="<%= currentPath.startsWith('/admin/courses') ? 'bg-ink text-white' : 'text-slate hover:bg-surface hover:text-ink' %> rounded-lg px-3 py-2 text-[12.5px] font-semibold transition">Mata kuliah</a>
+          </nav>
+
+          <div class="flex items-center gap-2">
+            <a href="/" class="hidden rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:text-ink sm:inline-flex">Lihat situs</a>
+            <form method="post" action="/admin/logout" class="contents">
+              <input type="hidden" name="_token" value="<%= csrfToken %>">
+              <button type="submit" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:border-blush hover:text-[#6B3F3C]">
+                Keluar
+              </button>
+            </form>
+          </div>
+        <% } else { %>
+          <a href="/" class="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-slate transition hover:text-ink">Kembali ke situs</a>
+        <% } %>
+      </div>
+
+      <% if (adminShell) { %>
+        <div class="container-page flex gap-1 overflow-x-auto pb-2 md:hidden" aria-label="Navigasi admin mobile">
+          <a href="/admin" class="<%= currentPath === '/admin' ? 'bg-ink text-white' : 'bg-surface text-slate' %> whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-semibold">Dashboard</a>
+          <a href="/admin/materials" class="<%= currentPath.startsWith('/admin/materials') ? 'bg-ink text-white' : 'bg-surface text-slate' %> whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-semibold">Materi</a>
+          <a href="/admin/courses" class="<%= currentPath.startsWith('/admin/courses') ? 'bg-ink text-white' : 'bg-surface text-slate' %> whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-semibold">Mata kuliah</a>
+          <a href="/" class="whitespace-nowrap rounded-lg bg-surface px-3 py-1.5 text-[12px] font-semibold text-slate">Lihat situs</a>
+        </div>
+      <% } %>
+    </header>
+
+    <%- include('partials/flash') %>
+
+    <main id="main-content" class="flex-1">
+      <%- body %>
+    </main>
+
+    <footer class="mt-16 border-t border-line/70 bg-canvas/60">
+      <div class="container-page flex flex-col gap-2 py-6 text-[11.5px] text-slate/80 sm:flex-row sm:items-center sm:justify-between">
+        <p>&copy; <%= currentYear %> OceanStudy — panel admin.</p>
+        <p>Perubahan di sini langsung memengaruhi data yang dilihat mahasiswa.</p>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast-root" class="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4" aria-live="polite"></div>
+
+  <script type="application/json" id="app-context"><%- JSON.stringify({
+    csrfToken: csrfToken,
+    userId: currentUser ? currentUser.id : null,
+    userName: currentUser ? currentUser.name : '',
+    appName: 'OceanStudy',
+    adminShell: !!adminShell
+  }).replace(/</g, '\\u003c') %></script>
+  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

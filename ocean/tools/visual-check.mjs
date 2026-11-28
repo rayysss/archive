@@ -1,0 +1,198 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+/**
+ * Pemeriksaan visual cepat: ambil screenshot alur utama pada desktop dan mobile,
+ * termasuk panel admin. Jalankan saat server sudah hidup (`npm run demo`).
+ *
+ *   npm run visual
+ */
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const OUT_DIR = process.env.SHOT_DIR || path.join(process.env.TEMP || '.', 'oceanstudy-shots');
+const CHROME_PATH =
+  process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'ocean-admin-2026';
+
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const problems = [];
+
+async function attachDiagnostics(page, label) {
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+
+    const text = message.text();
+
+    // Halaman uji 404 memang memicu satu resource error; abaikan.
+    if (text.includes('404') && page.url().includes('999999')) return;
+
+    problems.push(`${label} console: ${text}`);
+  });
+  page.on('pageerror', (error) => problems.push(`${label} pageerror: ${error.message}`));
+}
+
+async function shot(page, name, fullPage = false) {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(OUT_DIR, `${name}.png`), fullPage });
+  console.log('shot', name);
+}
+
+async function step(name, action) {
+  try {
+    await action();
+  } catch (error) {
+    problems.push(`${name}: ${error.message}`);
+    console.log('skip', name, '-', error.message);
+  }
+}
+
+const page = await context.newPage();
+attachDiagnostics(page, 'desktop');
+
+await step('welcome', async () => {
+  await page.goto(`${BASE_URL}/`);
+  await shot(page, 'desktop-welcome', true);
+});
+
+await step('identity', async () => {
+  await page.fill('#name', 'Visual Tester');
+  const faculty = await page.locator('#faculty option').nth(1).getAttribute('value');
+  await page.selectOption('#faculty', faculty);
+  const major = await page.locator('#major option').nth(1).getAttribute('value');
+  await page.selectOption('#major', major);
+  await page.click('input[name="semester"][value="3"] + span');
+  await Promise.all([
+    page.waitForURL('**/menu', { timeout: 15000 }),
+    page.click('#identity-form button[type="submit"]'),
+  ]);
+  await shot(page, 'desktop-menu', true);
+});
+
+await step('materials', async () => {
+  await page.goto(`${BASE_URL}/materials`);
+  await shot(page, 'desktop-materials', true);
+});
+
+await step('material-detail', async () => {
+  const href = await page.locator('a[href^="/materials/"]').first().getAttribute('href');
+  await page.goto(`${BASE_URL}${href}`);
+  await shot(page, 'desktop-material', true);
+});
+
+await step('error-page', async () => {
+  await page.goto(`${BASE_URL}/materials/999999`);
+  await shot(page, 'desktop-error-404');
+});
+
+await step('quiz-flow', async () => {
+  await page.goto(`${BASE_URL}/materials`);
+  const quizHref = await page.locator('a[href^="/quiz/setup"]').first().getAttribute('href');
+  await page.goto(`${BASE_URL}${quizHref}`);
+  await shot(page, 'desktop-quiz-setup', true);
+  await Promise.all([
+    page.waitForURL('**/quiz/session/**', { timeout: 20000 }),
+    page.click('#quiz-setup-form button[type="submit"]'),
+  ]);
+  await shot(page, 'desktop-quiz-session');
+});
+
+await step('partner', async () => {
+  await page.goto(`${BASE_URL}/partner`);
+  await shot(page, 'desktop-partner', true);
+});
+
+await step('sessions', async () => {
+  await page.goto(`${BASE_URL}/sessions`);
+  await shot(page, 'desktop-sessions', true);
+});
+
+await step('admin-login', async () => {
+  await page.goto(`${BASE_URL}/admin/login`);
+  await shot(page, 'desktop-admin-login');
+  await page.fill('#admin-password', ADMIN_PASSWORD);
+  await Promise.all([
+    page.waitForURL('**/admin', { timeout: 15000 }),
+    page.click('[data-admin-login] button[type="submit"]'),
+  ]);
+  await shot(page, 'desktop-admin-dashboard', true);
+});
+
+await step('admin-materials', async () => {
+  await page.goto(`${BASE_URL}/admin/materials`);
+  await shot(page, 'desktop-admin-materials', true);
+  await page.goto(`${BASE_URL}/admin/materials/new`);
+  await shot(page, 'desktop-admin-material-form', true);
+});
+
+await step('admin-courses', async () => {
+  await page.goto(`${BASE_URL}/admin/courses`);
+  await shot(page, 'desktop-admin-courses', true);
+  await page.goto(`${BASE_URL}/admin/courses/new`);
+  await shot(page, 'desktop-admin-course-form');
+});
+
+// Sesi mahasiswa terpisah untuk screenshot mobile.
+const mobileContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
+const mobile = await mobileContext.newPage();
+attachDiagnostics(mobile, 'mobile');
+
+await step('mobile-identity', async () => {
+  await mobile.goto(`${BASE_URL}/`);
+  await mobile.fill('#name', 'Mobile Tester');
+  const faculty = await mobile.locator('#faculty option').nth(1).getAttribute('value');
+  await mobile.selectOption('#faculty', faculty);
+  const major = await mobile.locator('#major option').nth(1).getAttribute('value');
+  await mobile.selectOption('#major', major);
+  await mobile.click('input[name="semester"][value="3"] + span');
+  await Promise.all([
+    mobile.waitForURL('**/menu', { timeout: 15000 }),
+    mobile.click('#identity-form button[type="submit"]'),
+  ]);
+});
+
+for (const [name, url] of [
+  ['mobile-menu', '/menu'],
+  ['mobile-materials', '/materials'],
+  ['mobile-sessions', '/sessions'],
+]) {
+  await step(name, async () => {
+    await mobile.goto(`${BASE_URL}${url}`);
+    await shot(mobile, name, true);
+  });
+}
+
+await step('mobile-admin', async () => {
+  await mobile.goto(`${BASE_URL}/admin/login`);
+  await mobile.fill('#admin-password', ADMIN_PASSWORD);
+  await Promise.all([
+    mobile.waitForURL('**/admin', { timeout: 15000 }),
+    mobile.click('[data-admin-login] button[type="submit"]'),
+  ]);
+  await shot(mobile, 'mobile-admin', true);
+
+  await mobile.goto(`${BASE_URL}/admin/materials`);
+  await shot(mobile, 'mobile-admin-materials', true);
+
+  await mobile.goto(`${BASE_URL}/admin/materials/new`);
+  await shot(mobile, 'mobile-admin-material-form', true);
+
+  await mobile.goto(`${BASE_URL}/admin/courses`);
+  await shot(mobile, 'mobile-admin-courses', true);
+});
+
+await browser.close();
+
+console.log(`\nScreenshot tersimpan di: ${OUT_DIR}`);
+
+if (problems.length > 0) {
+  console.log('\nMasalah terdeteksi:');
+  problems.forEach((problem) => console.log(`- ${problem}`));
+  process.exitCode = 1;
+} else {
+  console.log('Tidak ada error console atau pageerror.');
+}

@@ -1,0 +1,112 @@
+<div class="container-page">
+  <div class="grid gap-10 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:py-16">
+    <section class="animate-rise">
+      <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate">
+        <span class="h-1.5 w-1.5 rounded-full bg-aqua"></span>
+        Ruang belajar kolaboratif mahasiswa
+      </span>
+
+      <h1 class="mt-5 text-[2.1rem] font-extrabold leading-[1.12] tracking-tight text-ink sm:text-5xl">
+        Belajar lebih tenang,<br class="hidden sm:block">
+        <span class="text-action">bareng yang sepemahaman.</span>
+      </h1>
+
+      <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-slate">
+        Materi dosen yang rapi, kuis adaptif sesuai levelmu, dan partner belajar dengan topik yang sama.
+        Tanpa registrasi panjang — cukup isi identitas singkat dan langsung mulai.
+      </p>
+
+      <ul class="mt-7 hidden gap-3 sm:grid sm:grid-cols-3">
+        <% [
+          { title: 'Materi tervalidasi', desc: 'Cheat sheet 5 menit & modul dosen.' },
+          { title: 'Kuis adaptif', desc: 'Soal menyesuaikan level dan fokusmu.' },
+          { title: 'Partner tepat', desc: 'Match materi sama, atau tawaran cerdas.' }
+        ].forEach(function (item) { %>
+          <li class="rounded-xl border border-line/80 bg-surface/70 p-3.5">
+            <p class="text-xs font-bold text-ink"><%= item.title %></p>
+            <p class="mt-1 text-[11.5px] leading-snug text-slate/85"><%= item.desc %></p>
+          </li>
+        <% }) %>
+      </ul>
+
+      <div class="mt-8 hidden items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:flex">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-aqua-soft text-aqua">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+        </span>
+        <p class="text-xs leading-relaxed text-slate">
+          <span class="font-semibold text-ink">Fokus pada yang penting.</span>
+          Tidak ada video conference, tidak ada pop-up bertumpuk. Hanya materi, latihan, dan diskusi teks.
+        </p>
+      </div>
+    </section>
+
+    <section class="animate-rise lg:pl-2" style="animation-delay: 90ms">
+      <div class="card overflow-hidden">
+        <div class="border-b border-line/80 bg-gradient-to-br from-aqua-soft/70 to-surface px-6 py-5">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-aqua">Langkah 1 dari 1</p>
+          <h2 class="mt-1.5 text-xl font-bold tracking-tight text-ink">Isi identitas singkat</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate">Tersimpan otomatis di sesi. Bisa diubah kapan saja dengan memulai ulang.</p>
+        </div>
+
+        <form id="identity-form" class="space-y-4 px-6 py-6" novalidate>
+          <div>
+            <label for="name" class="field-label">Nama lengkap</label>
+            <input id="name" name="name" type="text" class="field" placeholder="Contoh: Nadia Prameswari" autocomplete="name" maxlength="80" required>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="faculty" class="field-label">Fakultas</label>
+              <select id="faculty" name="faculty" class="field" required>
+                <option value="" selected disabled>Pilih fakultas</option>
+                <% academic.faculties.forEach(function (faculty) { %>
+                  <option value="<%= faculty.name %>"><%= faculty.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div>
+              <label for="major" class="field-label">Program studi</label>
+              <select id="major" name="major" class="field" required disabled>
+                <option value="" selected disabled>Pilih fakultas dulu</option>
+              </select>
+              <p class="mt-1.5 text-[11px] text-slate/70" data-major-hint>Pilihan prodi menyesuaikan fakultas.</p>
+            </div>
+          </div>
+
+          <fieldset>
+            <legend class="field-label">Semester saat ini</legend>
+            <div class="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label="Semester">
+              <% semesters.forEach(function (semester) { %>
+                <label class="cursor-pointer">
+                  <input type="radio" name="semester" value="<%= semester %>" class="peer sr-only" required>
+                  <span class="flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-sm font-semibold text-slate transition
+                    peer-checked:border-action peer-checked:bg-action peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-action peer-focus-visible:ring-offset-2">
+                    <%= semester %>
+                  </span>
+                </label>
+              <% }) %>
+            </div>
+          </fieldset>
+
+          <div data-identity-error class="hidden rounded-xl border border-blush bg-blush-soft px-3.5 py-2.5 text-xs font-medium text-[#6B3F3C]" role="alert"></div>
+
+          <button type="submit" class="btn-primary w-full">
+            Mulai belajar
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+
+          <p class="text-center text-[11px] leading-relaxed text-slate/70">
+            Dengan melanjutkan, kamu masuk sebagai mahasiswa aktif semester 1–7.
+          </p>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="application/json" id="academic-data"><%- JSON.stringify(academic).replace(/</g, '\\u003c') %></script>

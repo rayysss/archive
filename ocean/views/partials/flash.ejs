@@ -1,0 +1,18 @@
+<% if (flash && flash.length) { %>
+  <div class="container-page pt-4" data-flash-stack aria-live="polite">
+    <div class="flex flex-col gap-2">
+      <% flash.forEach(function (item) { %>
+        <div data-flash class="flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-card animate-rise
+          <%= item.type === 'error' ? 'border-blush bg-blush-soft text-[#6B3F3C]' : 'border-aqua/40 bg-aqua-soft text-[#256B70]' %>">
+          <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full <%= item.type === 'error' ? 'bg-[#B07976]' : 'bg-aqua' %>"></span>
+          <p class="flex-1 leading-relaxed"><%= item.message %></p>
+          <button type="button" data-dismiss class="shrink-0 rounded-md p-0.5 opacity-60 transition hover:opacity-100" aria-label="Tutup notifikasi">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% } %>

@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-slate antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    @apply bg-aqua/25 text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-action ring-offset-2 ring-offset-canvas;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-sans text-ink;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-content px-4 sm:px-6 lg:px-8;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply btn bg-action text-white hover:bg-action-hover active:bg-action-hover;
+  }
+
+  .btn-outline {
+    @apply btn border border-line bg-surface text-ink hover:border-aqua hover:bg-aqua-soft;
+  }
+
+  .btn-ghost {
+    @apply btn text-slate hover:bg-canvas hover:text-ink;
+  }
+
+  .btn-blush {
+    @apply btn bg-blush text-[#4A2E2D] hover:bg-[#C89F9E];
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide;
+  }
+
+  .badge-aqua {
+    @apply badge bg-aqua-soft text-[#256B70];
+  }
+
+  .badge-blush {
+    @apply badge bg-blush-soft text-[#7A4A47];
+  }
+
+  .badge-lavender {
+    @apply badge bg-[#F1EFF3] text-[#5F5768];
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink
+      placeholder:text-mist focus:border-aqua focus:ring-2 focus:ring-aqua/20;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate;
+  }
+
+  .prose-study {
+    @apply text-[15px] leading-[1.75] text-slate;
+  }
+
+  .prose-study h2 {
+    @apply mt-8 mb-3 text-lg font-bold text-ink;
+  }
+
+  .prose-study h3 {
+    @apply mt-6 mb-2 text-base font-bold text-ink;
+  }
+
+  .prose-study p {
+    @apply mb-4;
+  }
+
+  .prose-study ul {
+    @apply mb-4 list-disc space-y-2 pl-5;
+  }
+
+  .prose-study ol {
+    @apply mb-4 list-decimal space-y-2 pl-5;
+  }
+
+  .prose-study strong {
+    @apply font-semibold text-ink;
+  }
+
+  .prose-study pre {
+    @apply mb-4 overflow-x-auto rounded-xl bg-[#F1F4F4] p-4 font-mono text-[12.5px] leading-relaxed text-ink;
+  }
+
+  .prose-study code {
+    @apply rounded bg-[#EEF2F2] px-1.5 py-0.5 font-mono text-[0.85em] text-ink;
+  }
+
+  .prose-study pre code {
+    @apply bg-transparent p-0;
+  }
+
+  .prose-study a {
+    @apply text-action underline underline-offset-2 hover:text-action-hover;
+  }
+
+  .prose-study blockquote {
+    @apply mb-4 border-l-2 border-aqua pl-4 italic text-slate;
+  }
+
+  .prose-study table {
+    @apply mb-4 w-full border-collapse text-sm;
+  }
+
+  .prose-study th,
+  .prose-study td {
+    @apply border border-line px-3 py-2 text-left;
+  }
+
+  .tab-btn {
+    @apply inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-semibold
+      text-slate transition hover:bg-canvas hover:text-ink;
+  }
+
+  .tab-btn-active {
+    @apply bg-ink text-white hover:bg-ink hover:text-white;
+  }
+
+  .nav-link {
+    @apply inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate transition
+      hover:bg-canvas hover:text-ink;
+  }
+
+  .nav-link-active {
+    @apply bg-action-soft text-ink;
+  }
+
+  .mobile-nav-link {
+    @apply flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold text-slate;
+  }
+
+  .mobile-nav-link-active {
+    @apply text-action;
+  }
+}
+
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

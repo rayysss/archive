@@ -1,0 +1,183 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import mysql from 'mysql2/promise';
+import PDFDocument from 'pdfkit';
+import { config } from '../config.js';
+import { courses, materials, demoUsers, demoRequests } from './seedData.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '../..');
+const force = process.argv.includes('--force');
+
+function log(message) {
+  console.log(`[db] ${message}`);
+}
+
+function stripMarkdown(md) {
+  return md
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`(.+?)`/g, '$1')
+    .replace(/^ {4}/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function createPdf(filePath, course, item) {
+  await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
+
+  await new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 54, size: 'A4' });
+    const stream = fs.createWriteStream(filePath);
+    stream.on('finish', resolve);
+    stream.on('error', reject);
+    doc.pipe(stream);
+
+    doc.fillColor('#25535E').fontSize(10).text('OCEANSTUDY — MATERI DOSEN', { characterSpacing: 1 });
+    doc.moveDown(0.6);
+    doc.fillColor('#16333B').fontSize(20).text(item.title, { lineGap: 3 });
+    doc.moveDown(0.4);
+    doc.fillColor('#5A6B70').fontSize(10.5)
+      .text(`${course.name} · Pertemuan ${item.meeting} · ${course.lecturer}`);
+    doc.moveDown(1);
+    doc.strokeColor('#E4E7E7').lineWidth(1).moveTo(54, doc.y).lineTo(541, doc.y).stroke();
+    doc.moveDown(1);
+
+    doc.fillColor('#25535E').fontSize(13).text('Cheat Sheet');
+    doc.moveDown(0.4);
+    doc.fillColor('#334A50').fontSize(10.5).text(stripMarkdown(item.cheatSheet), {
+      lineGap: 3,
+      width: 487,
+    });
+
+    doc.moveDown(1);
+    doc.fillColor('#5A6B70').fontSize(8.5)
+      .text('Dokumen ringkas ini dihasilkan dari repositori materi OceanStudy untuk keperluan belajar.', {
+        width: 487,
+      });
+
+    doc.end();
+  });
+}
+
+async function main() {
+  if (!/^[A-Za-z0-9_]+$/.test(config.db.database)) {
+    throw new Error('Nama database hanya boleh berisi huruf, angka, dan garis bawah.');
+  }
+
+  const connection = await mysql.createConnection({
+    host: config.db.host,
+    port: config.db.port,
+    user: config.db.user,
+    password: config.db.password,
+    multipleStatements: true,
+  });
+
+  if (force) {
+    log(`Mode --force: menghapus database \`${config.db.database}\` lalu membuat ulang.`);
+    await connection.query(`DROP DATABASE IF EXISTS \`${config.db.database}\``);
+  }
+
+  await connection.query(
+    `CREATE DATABASE IF NOT EXISTS \`${config.db.database}\`
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+  );
+  await connection.query(`USE \`${config.db.database}\``);
+
+  const [existing] = await connection.query("SHOW TABLES LIKE 'users'");
+
+  if (existing.length > 0 && !force) {
+    const [[count]] = await connection.query('SELECT COUNT(*) AS total FROM users');
+    log(`Database sudah siap (${count.total} pengguna). Tidak ada perubahan.`);
+    log('Gunakan `npm run db:reset` bila ingin mengulang dari data awal.');
+    await connection.end();
+    return;
+  }
+
+  const schema = await fs.promises.readFile(path.join(rootDir, 'db/schema.sql'), 'utf8');
+  await connection.query(schema);
+  log('Skema tabel dibuat.');
+
+  for (const course of courses) {
+    await connection.execute(
+      `INSERT INTO courses (id, faculty, major, semester, course_code, course_name, lecturer_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [course.id, course.faculty, course.major, course.semester, course.code, course.name, course.lecturer]
+    );
+  }
+  log(`${courses.length} mata kuliah dimasukkan.`);
+
+  const courseIdByCode = new Map(courses.map((course) => [course.code, course.id]));
+  const courseByCode = new Map(courses.map((course) => [course.code, course]));
+  const materialIdByTitle = new Map();
+
+  for (const item of materials) {
+    const courseId = courseIdByCode.get(item.courseCode);
+
+    if (!courseId) {
+      throw new Error(`Mata kuliah tidak ditemukan untuk materi: ${item.title}`);
+    }
+
+    const [result] = await connection.execute(
+      `INSERT INTO materials (course_id, meeting_number, title, cheat_sheet_md, full_content_md, file_url)
+       VALUES (?, ?, ?, ?, ?, NULL)`,
+      [courseId, item.meeting, item.title, item.cheatSheet, item.fullContent]
+    );
+
+    materialIdByTitle.set(item.title, result.insertId);
+  }
+  log(`${materials.length} materi dosen dimasukkan.`);
+
+  for (const item of materials) {
+    const materialId = materialIdByTitle.get(item.title);
+    const course = courseByCode.get(item.courseCode);
+    const fileName = `materi-${materialId}.pdf`;
+
+    try {
+      await createPdf(path.join(rootDir, 'public/files', fileName), course, item);
+      await connection.execute('UPDATE materials SET file_url = ? WHERE id = ?', [
+        `/files/${fileName}`,
+        materialId,
+      ]);
+    } catch (error) {
+      console.warn(`[db] Gagal membuat lampiran PDF untuk materi ${materialId}: ${error.message}`);
+    }
+  }
+  log('Lampiran PDF materi dibuat.');
+
+  for (const user of demoUsers) {
+    await connection.execute(
+      `INSERT INTO users (id, name, faculty, major, semester, last_active_at)
+       VALUES (?, ?, ?, ?, ?, NOW())`,
+      [user.id, user.name, user.faculty, user.major, user.semester]
+    );
+  }
+  log(`${demoUsers.length} mahasiswa demo dimasukkan.`);
+
+  for (const request of demoRequests) {
+    const courseId = courseIdByCode.get(request.courseCode);
+    const materialId = materialIdByTitle.get(request.materialTitle) ?? null;
+
+    await connection.execute(
+      `INSERT INTO match_requests (user_id, course_id, material_id, semester, group_size, status)
+       VALUES (?, ?, ?, ?, ?, 'searching')`,
+      [request.userId, courseId, materialId, request.semester, request.groupSize]
+    );
+  }
+  log(`${demoRequests.length} permintaan partner demo dimasukkan.`);
+
+  const tables = ['users', 'courses', 'materials', 'match_requests'];
+  for (const table of tables) {
+    const [[row]] = await connection.query(`SELECT COUNT(*) AS total FROM ${table}`);
+    log(`${table}: ${row.total} baris`);
+  }
+
+  await connection.end();
+  log('Selesai. Jalankan `npm start` lalu buka http://localhost:3000.');
+}
+
+main().catch((error) => {
+  console.error('[db] Gagal:', error.message);
+  process.exitCode = 1;
+});

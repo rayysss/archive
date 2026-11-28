@@ -1,0 +1,16 @@
+<div class="container-page py-16 sm:py-24">
+  <div class="mx-auto max-w-lg text-center">
+    <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-aqua"><%= status %></p>
+    <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"><%= message %></h1>
+    <p class="mt-3 text-sm leading-relaxed text-slate">Kembali ke menu awal atau pilih materi untuk melanjutkan belajar.</p>
+    <div class="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+      <a href="<%= currentUser ? '/menu' : '/' %>" class="btn-primary">Kembali ke menu</a>
+      <% if (currentUser) { %>
+        <a href="/materials" class="btn-outline">Buka materi</a>
+      <% } %>
+    </div>
+    <% if (detail) { %>
+      <pre class="mt-8 overflow-x-auto rounded-xl border border-line bg-surface p-4 text-left font-mono text-[10.5px] leading-relaxed text-slate/80"><%= detail %></pre>
+    <% } %>
+  </div>
+</div>

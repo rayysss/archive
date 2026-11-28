@@ -1,0 +1,118 @@
+<div class="container-page py-7 lg:py-9">
+  <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-aqua">Master data</p>
+      <h1 class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Kelola mata kuliah</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate">
+        Mata kuliah menjadi dasar filter fakultas, program studi, dan semester. Total <strong class="font-semibold text-ink"><%= courses.length %></strong> data.
+      </p>
+    </div>
+    <a href="/admin/courses/new" class="btn-primary shrink-0 text-xs">Tambah mata kuliah</a>
+  </section>
+
+  <form method="get" action="/admin/courses" class="card mt-5 p-4 sm:p-5" role="search">
+    <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <div>
+        <label for="admin-course-q" class="field-label">Cari mata kuliah</label>
+        <input id="admin-course-q" name="q" value="<%= q %>" class="field" placeholder="Cari fakultas, prodi, atau kode" autocomplete="off">
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn-primary flex-1 text-xs sm:flex-none">Terapkan</button>
+        <a href="/admin/courses" class="btn-outline text-xs">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <% if (courses.length === 0) { %>
+    <div class="card mt-5 px-6 py-14 text-center">
+      <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-mist">
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v13H6.5A2.5 2.5 0 0 0 4 19.5v-13Z"/><path d="M8 8h8M8 12h5"/>
+        </svg>
+      </span>
+      <p class="mt-3 text-sm font-semibold text-ink">Tidak ada mata kuliah yang cocok</p>
+      <p class="mt-1 text-[12.5px] leading-relaxed text-slate">
+        <% if (q) { %>
+          Coba kata kunci lain atau reset pencarian.
+        <% } else { %>
+          Belum ada mata kuliah. Tambahkan satu agar materi bisa dikelompokkan.
+        <% } %>
+      </p>
+      <div class="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
+        <a href="/admin/courses" class="btn-outline text-xs">Reset pencarian</a>
+        <a href="/admin/courses/new" class="btn-primary text-xs">Tambah mata kuliah</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="card mt-5 overflow-hidden">
+      <div class="hidden overflow-x-auto md:block">
+        <table class="w-full min-w-[760px] border-collapse text-left">
+          <caption class="sr-only">Daftar mata kuliah pada panel admin</caption>
+          <thead>
+            <tr class="border-b border-line/80 bg-canvas/60 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate/80">
+              <th scope="col" class="px-4 py-3">Fakultas / Prodi</th>
+              <th scope="col" class="px-4 py-3">Mata kuliah</th>
+              <th scope="col" class="px-4 py-3 text-center">Semester</th>
+              <th scope="col" class="px-4 py-3 text-center">Materi</th>
+              <th scope="col" class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line/70">
+            <% courses.forEach(function (course) { %>
+              <tr class="align-top">
+                <td class="px-4 py-3.5">
+                  <p class="text-[12.5px] font-medium text-slate-deep"><%= course.faculty %></p>
+                  <p class="mt-0.5 text-[11px] text-slate/70"><%= course.major %></p>
+                </td>
+                <td class="px-4 py-3.5">
+                  <p class="text-[13.5px] font-semibold text-ink"><%= course.course_name %></p>
+                  <p class="mt-0.5 text-[11px] text-slate/70"><%= course.course_code %> · <%= course.lecturer_name %></p>
+                </td>
+                <td class="px-4 py-3.5 text-center">
+                  <span class="badge bg-canvas text-slate"><%= course.semester %></span>
+                </td>
+                <td class="px-4 py-3.5 text-center">
+                  <span class="text-[12.5px] font-semibold text-slate"><%= course.material_count %></span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <a href="/admin/materials?course=<%= course.id %>" class="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-semibold text-slate transition hover:border-aqua hover:text-ink">Materi</a>
+                    <a href="/admin/courses/<%= course.id %>/edit" class="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-semibold text-slate transition hover:border-aqua hover:text-ink">Edit</a>
+                    <form method="post" action="/admin/courses/<%= course.id %>/delete" class="contents" data-confirm-form data-confirm="Hapus mata kuliah &quot;<%= course.course_name %>&quot;? Data yang masih terhubung akan menggagalkan penghapusan.">
+                      <input type="hidden" name="_token" value="<%= csrfToken %>">
+                      <button type="submit" class="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-semibold text-[#8A5350] transition hover:border-blush hover:bg-blush-soft" data-busy-label="Menghapus...">Hapus</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <%# Daftar kartu untuk layar kecil. %>
+      <ul class="divide-y divide-line/70 md:hidden">
+        <% courses.forEach(function (course) { %>
+          <li class="px-4 py-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-semibold leading-snug text-ink"><%= course.course_name %></p>
+                <p class="mt-1 text-[11.5px] text-slate"><%= course.course_code %> · <%= course.lecturer_name %></p>
+                <p class="mt-0.5 text-[11px] text-slate/70"><%= course.major %> · Smt <%= course.semester %></p>
+              </div>
+              <span class="shrink-0 rounded-full bg-canvas px-2 py-1 text-[10.5px] font-semibold text-slate"><%= course.material_count %> materi</span>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <a href="/admin/materials?course=<%= course.id %>" class="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-slate">Materi</a>
+              <a href="/admin/courses/<%= course.id %>/edit" class="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-slate">Edit</a>
+              <form method="post" action="/admin/courses/<%= course.id %>/delete" class="contents" data-confirm-form data-confirm="Hapus mata kuliah &quot;<%= course.course_name %>&quot;? Data yang masih terhubung akan menggagalkan penghapusan.">
+                <input type="hidden" name="_token" value="<%= csrfToken %>">
+                <button type="submit" class="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-[#8A5350]" data-busy-label="Menghapus...">Hapus</button>
+              </form>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+</div>

@@ -1,0 +1,13 @@
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Folder ini tidak lagi menjalankan aplikasi PHP.
+  # Semua permintaan diteruskan ke server Node (npm run demo).
+  RewriteRule ^(.*)$ http://localhost:3000/$1 [R=302,L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+  ErrorDocument 403 "Aplikasi berjalan di http://localhost:3000"
+</IfModule>

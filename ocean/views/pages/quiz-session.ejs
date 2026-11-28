@@ -1,0 +1,57 @@
+<div class="container-page py-6 sm:py-9">
+  <div class="mx-auto max-w-2xl">
+    <div class="flex items-center justify-between gap-3">
+      <a href="/sessions" class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-slate transition hover:text-ink">
+        <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Simpan &amp; keluar
+      </a>
+      <div class="flex items-center gap-2">
+        <span class="badge-lavender"><%= levelLabel %></span>
+        <span class="badge bg-canvas text-slate">Pertemuan <%= session.meeting_number %></span>
+      </div>
+    </div>
+
+    <div class="mt-4 card overflow-hidden">
+      <div class="border-b border-line/80 bg-canvas/70 px-5 py-4 sm:px-6">
+        <div class="flex items-center justify-between gap-3 text-[11px] font-semibold text-slate">
+          <span class="truncate"><%= session.course_code %> · <%= session.material_title %></span>
+          <span class="shrink-0 tabular-nums" data-progress-label><%= answeredCount %>/<%= total %> terjawab</span>
+        </div>
+        <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line">
+          <div class="h-full rounded-full bg-action transition-all duration-300" data-progress-bar style="width: <%= total ? Math.round((answeredCount / total) * 100) : 0 %>%"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-6 sm:px-7 sm:py-8">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-aqua" data-question-index>Soal 1 dari <%= total %></span>
+          <span class="badge-aqua hidden" data-question-type>Konseptual</span>
+        </div>
+        <h1 class="mt-2.5 text-[17px] font-bold leading-relaxed text-ink sm:text-lg" data-question-prompt></h1>
+
+        <div class="mt-5 grid gap-2.5" data-options role="radiogroup" aria-label="Pilihan jawaban"></div>
+
+        <div class="mt-5 hidden rounded-xl border px-4 py-3.5 text-[12.5px] leading-relaxed" data-feedback role="status" aria-live="polite"></div>
+
+        <div class="mt-6 flex items-center justify-between gap-3">
+          <p class="text-[11px] text-slate/65" data-hint>Pilih satu jawaban untuk melihat pembahasan.</p>
+          <button type="button" class="btn-primary min-w-[130px] hidden" data-next>
+            <span data-next-label>Lanjut</span>
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p class="mt-3 text-center text-[11px] text-slate/60">Kuis adaptif OceanStudy · pembahasan mengacu pada bagian materi dosen.</p>
+  </div>
+</div>
+
+<script type="application/json" id="quiz-data"><%- JSON.stringify({
+  sessionId: session.id,
+  total,
+  answeredIndexes,
+  questions: questions.map(function (question, index) {
+    return { index: index, type: question.type, prompt: question.prompt, options: question.options };
+  })
+}).replace(/</g, '\\u003c') %></script>

@@ -1,0 +1,92 @@
+<% const score = session.score ?? 0; %>
+<% const tone = score >= 80 ? 'good' : score >= 60 ? 'ok' : 'low'; %>
+<% const message = score >= 80
+  ? 'Kuat! Kamu siap lanjut ke studi kasus yang lebih kompleks.'
+  : score >= 60
+    ? 'Bagus, fondasinya sudah terlihat. Rapikan bagian yang masih keliru.'
+    : 'Tidak masalah — ini titik mulai yang jelas. Baca ulang ringkasan lalu coba lagi.'; %>
+<div class="container-page py-8 lg:py-10">
+  <div class="mx-auto max-w-3xl">
+    <div class="card overflow-hidden">
+      <div class="grid gap-6 border-b border-line/80 bg-gradient-to-br from-aqua-soft/60 via-surface to-surface px-6 py-7 sm:grid-cols-[auto_1fr] sm:items-center sm:px-8">
+        <div class="relative mx-auto flex h-28 w-28 items-center justify-center rounded-full sm:mx-0"
+          style="background: conic-gradient(#0B7A85 <%= score * 3.6 %>deg, #E4E7E7 0deg);">
+          <div class="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full bg-surface">
+            <span class="text-2xl font-extrabold leading-none text-ink"><%= score %></span>
+            <span class="mt-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-slate/60">skor</span>
+          </div>
+        </div>
+        <div class="text-center sm:text-left">
+          <span class="badge-aqua">Kuis selesai</span>
+          <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-ink">Hasil belajarmu</h1>
+          <p class="mt-1.5 text-sm leading-relaxed text-slate"><%= message %></p>
+          <p class="mt-2 text-[11.5px] text-slate/70"><%= session.course_code %> · <%= session.material_title %></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 divide-x divide-line/70 border-b border-line/70">
+        <div class="px-4 py-4 text-center">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-slate/65">Benar</p>
+          <p class="mt-1 text-xl font-extrabold text-[#0B7A85]"><%= result.correct %></p>
+        </div>
+        <div class="px-4 py-4 text-center">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-slate/65">Salah</p>
+          <p class="mt-1 text-xl font-extrabold text-[#8A5754]"><%= result.total - result.correct %></p>
+        </div>
+        <div class="px-4 py-4 text-center">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-slate/65">Level</p>
+          <p class="mt-1 text-sm font-bold text-ink"><%= levelLabel %></p>
+        </div>
+      </div>
+
+      <div class="px-5 py-6 sm:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-sm font-bold uppercase tracking-wide text-slate/80">Pembahasan soal</h2>
+          <span class="text-[11px] text-slate/65">Buka tiap soal untuk melihat kunci dan rekomendasi baca ulang.</span>
+        </div>
+
+        <div class="mt-4 space-y-2.5">
+          <% result.review.forEach(function (item) { %>
+            <details class="group rounded-xl border border-line bg-surface open:border-aqua/40 open:bg-aqua-soft/15">
+              <summary class="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5">
+                <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white <%= item.isCorrect ? 'bg-[#0B7A85]' : 'bg-[#B07976]' %>">
+                  <% if (item.isCorrect) { %>
+                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                  <% } else { %>
+                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  <% } %>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[13px] font-semibold leading-snug text-ink"><%= item.index + 1 %>. <%= item.question.prompt %></span>
+                  <span class="mt-1 block text-[11px] text-slate/70"><%= item.isCorrect ? 'Jawaban benar' : 'Perlu dibaca ulang' %> · <%= item.question.reviewSection %></span>
+                </span>
+                <svg viewBox="0 0 24 24" class="mt-1 h-4 w-4 shrink-0 text-slate/50 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <div class="border-t border-line/70 px-4 py-3.5 text-[12px] leading-relaxed">
+                <p class="text-slate/70">Jawabanmu</p>
+                <p class="mt-0.5 font-semibold <%= item.isCorrect ? 'text-[#0B7A85]' : 'text-[#8A5754]' %>">
+                  <%= item.userOption ? item.userOption.key + '. ' + item.userOption.text : 'Tidak dijawab' %>
+                </p>
+                <% if (!item.isCorrect) { %>
+                  <p class="mt-2.5 text-slate/70">Kunci jawaban</p>
+                  <p class="mt-0.5 font-semibold text-ink"><%= item.correctOption.key %>. <%= item.correctOption.text %></p>
+                <% } %>
+                <div class="mt-3 rounded-lg bg-canvas px-3.5 py-3 text-slate">
+                  <span class="text-[10px] font-bold uppercase tracking-wide text-slate/60">Mengapa</span>
+                  <p class="mt-1"><%= item.question.explanation %></p>
+                </div>
+                <p class="mt-2.5 text-[11px] text-slate/70">Baca ulang: <a class="font-semibold text-action hover:text-action-hover" href="/materials/<%= session.material_id %>#panel-cheat"><%= item.question.reviewSection %></a></p>
+              </div>
+            </details>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-3">
+      <a href="/materials/<%= session.material_id %>" class="btn-outline w-full">Baca ulang materi</a>
+      <a href="/quiz/setup?material_id=<%= session.material_id %>" class="btn-primary w-full">Kuis baru</a>
+      <a href="/partner?course_id=<%= session.course_id %>&material_id=<%= session.material_id %>" class="btn-outline w-full border-blush/70 hover:border-blush hover:bg-blush-soft">Cari partner</a>
+    </div>
+  </div>
+</div>

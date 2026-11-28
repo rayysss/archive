@@ -1,0 +1,154 @@
+<div class="container-page py-8 lg:py-10">
+  <header class="max-w-2xl">
+    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#9A6B68]">Jalur 2 · Partner belajar</p>
+    <h1 class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Cari yang sedang belajar hal yang sama.</h1>
+    <p class="mt-2 text-sm leading-relaxed text-slate">
+      Sistem mendahulukan materi yang persis sama. Jika belum ada, kamu akan menerima tawaran partner terlebih dahulu — chat baru terbuka setelah kamu setuju.
+    </p>
+  </header>
+
+  <section data-result class="mt-6 hidden" aria-live="polite"></section>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start" data-search-area>
+    <form id="partner-form" class="card overflow-hidden" novalidate>
+      <div class="border-b border-line/80 px-5 py-5 sm:px-7">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-lg font-bold tracking-tight text-ink">Detail pencarian</h2>
+          <span class="badge bg-canvas text-slate">Terisi dari profil</span>
+        </div>
+        <p class="mt-1 text-xs leading-relaxed text-slate/80">Semua kolom dapat diubah. Semester kandidat tidak akan melampaui semester yang kamu pilih.</p>
+      </div>
+
+      <div class="space-y-4 px-5 py-5 sm:px-7 sm:py-6">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="partner-faculty" class="field-label">Fakultas</label>
+            <select id="partner-faculty" name="faculty" class="field" required>
+              <option value="">Pilih fakultas</option>
+              <% catalog.courses.reduce(function (list, course) { if (!list.includes(course.faculty)) list.push(course.faculty); return list; }, []).forEach(function (faculty) { %>
+                <option value="<%= faculty %>" <%= preselected.faculty === faculty ? 'selected' : '' %>><%= faculty %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label for="partner-major" class="field-label">Program studi</label>
+            <select id="partner-major" name="major" class="field" required>
+              <option value="">Pilih prodi</option>
+              <% catalog.courses.reduce(function (list, course) { if (!list.includes(course.major)) list.push(course.major); return list; }, []).forEach(function (major) { %>
+                <option value="<%= major %>" <%= preselected.major === major ? 'selected' : '' %>><%= major %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="partner-semester" class="field-label">Semester</label>
+            <select id="partner-semester" name="semester" class="field" required>
+              <option value="">Pilih semester</option>
+              <% semesters.forEach(function (semester) { %>
+                <option value="<%= semester %>" <%= Number(preselected.semester) === semester ? 'selected' : '' %>><%= semester %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label for="partner-course" class="field-label">Mata kuliah</label>
+            <select id="partner-course" name="courseId" class="field" required>
+              <option value="">Pilih mata kuliah</option>
+              <% catalog.courses.forEach(function (course) { %>
+                <option value="<%= course.id %>"
+                  data-faculty="<%= course.faculty %>"
+                  data-major="<%= course.major %>"
+                  data-semester="<%= course.semester %>"
+                  <%= Number(preselected.courseId) === Number(course.id) ? 'selected' : '' %>>
+                  <%= course.course_code %> — <%= course.course_name %>
+                </option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="partner-material" class="field-label">Materi spesifik <span class="font-normal normal-case tracking-normal text-slate/60">(opsional)</span></label>
+          <select id="partner-material" name="materialId" class="field">
+            <option value="">Level mata kuliah — cari topik umum</option>
+            <% catalog.materials.forEach(function (material) { %>
+              <option value="<%= material.id %>" data-course="<%= material.course_id %>" <%= Number(preselected.materialId) === Number(material.id) ? 'selected' : '' %>>
+                Pertemuan <%= material.meeting_number %> — <%= material.title %>
+              </option>
+            <% }) %>
+          </select>
+          <p class="mt-1.5 text-[11px] text-slate/65">Dikosongkan berarti sistem mencari partner untuk mata kuliah secara umum.</p>
+        </div>
+
+        <fieldset>
+          <legend class="field-label">Ukuran grup belajar</legend>
+          <div class="mt-1 grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="groupSize" value="2" class="peer sr-only" checked>
+              <span class="flex h-full flex-col rounded-xl border border-line bg-surface px-4 py-3 transition peer-checked:border-action peer-checked:bg-action-soft/60 peer-focus-visible:ring-2 peer-focus-visible:ring-action peer-focus-visible:ring-offset-2">
+                <span class="text-sm font-semibold text-ink">1-on-1</span>
+                <span class="mt-0.5 text-[11px] text-slate/75">Dua orang, fokus intensif</span>
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="groupSize" value="4" class="peer sr-only">
+              <span class="flex h-full flex-col rounded-xl border border-line bg-surface px-4 py-3 transition peer-checked:border-action peer-checked:bg-action-soft/60 peer-focus-visible:ring-2 peer-focus-visible:ring-action peer-focus-visible:ring-offset-2">
+                <span class="text-sm font-semibold text-ink">Grup kecil</span>
+                <span class="mt-0.5 text-[11px] text-slate/75">3–4 orang, bahas bersama</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div data-partner-error class="hidden rounded-xl border border-blush bg-blush-soft px-4 py-3 text-xs font-medium text-[#6B3F3C]" role="alert"></div>
+
+        <button type="submit" class="btn-primary w-full" data-submit>
+          <span data-submit-label>Cari partner sekarang</span>
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <aside class="space-y-4 lg:sticky lg:top-24">
+      <div class="card p-5">
+        <p class="text-xs font-bold uppercase tracking-wide text-slate/80">Cara kerja matching</p>
+        <ol class="mt-3 space-y-3">
+          <li class="flex gap-2.5">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-action text-[10px] font-bold text-white">1</span>
+            <span class="text-[11.5px] leading-relaxed text-slate"><span class="font-semibold text-ink">Materi persis sama</span> — langsung masuk ruang chat tanpa tawaran.</span>
+          </li>
+          <li class="flex gap-2.5">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blush text-[10px] font-bold text-[#4A2E2D]">2</span>
+            <span class="text-[11.5px] leading-relaxed text-slate"><span class="font-semibold text-ink">Satu tingkat di atas materi</span> — kartu tawaran muncul lebih dulu.</span>
+          </li>
+          <li class="flex gap-2.5">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-line text-[10px] font-bold text-slate">3</span>
+            <span class="text-[11.5px] leading-relaxed text-slate">Semester kandidat <span class="font-semibold text-ink">maksimal sama</span> dengan semestermu.</span>
+          </li>
+        </ol>
+      </div>
+
+      <div class="rounded-2xl border border-blush/70 bg-blush-soft/60 p-5">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8A5754]">Kendali ada di kamu</p>
+        <p class="mt-2 text-[12px] leading-relaxed text-[#6B4744]">
+          Tawaran partner tidak otomatis membuka chat. Kamu bisa menerima atau mencari lagi sampai menemukan kecocokan yang nyaman.
+        </p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="mt-8 card border-line p-5 sm:p-6" data-explainer>
+    <div class="flex items-start gap-3">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-aqua-soft text-aqua">
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+      </span>
+      <div>
+        <p class="text-sm font-semibold text-ink">Setelah partner ditemukan</p>
+        <p class="mt-1 text-xs leading-relaxed text-slate/85">
+          Ruang chat menyematkan materi yang dibahas, menyediakan quick prompt, dan panel cheat sheet yang bisa dibuka tanpa meninggalkan percakapan. Diskusi sepenuhnya teks — tanpa video atau voice call.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

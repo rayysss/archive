@@ -7,6 +7,8 @@ import pageRoutes from './routes/pages.js';
 import apiRoutes from './routes/api.js';
 import adminRoutes from './routes/admin.js';
 import { config } from './config/index.js';
+import { healthcheck } from './config/database.js';
+import { uploadDir } from './services/uploads.js';
 import { contextMiddleware, apiNotFound } from './middlewares/context.js';
 import { createSessionMiddleware } from './utils/session.js';
 import { pageErrorHandler, apiErrorHandler } from './middlewares/errors.js';
@@ -32,7 +34,23 @@ export function createApp() {
   );
 
   app.use(compression());
-  app.use(express.static(path.join(rootDir, 'public'), { maxAge: config.isProduction ? '7d' : 0 }));
+
+  // Healthcheck untuk platform hosting seperti Railway dan Render.
+  // Sengaja tanpa sesi dan tanpa query berat.
+  app.get('/healthz', async (req, res) => {
+    try {
+      const ok = await healthcheck();
+      res.status(ok ? 200 : 503).json({ ok, service: 'oceanstudy' });
+    } catch {
+      res.status(503).json({ ok: false, service: 'oceanstudy' });
+    }
+  });
+
+  // PDF dibaca dari UPLOAD_DIR, yang bisa berada di volume hosting
+  // (misalnya /data/uploads) di luar folder aplikasi.
+  const staticOptions = { maxAge: config.isProduction ? '7d' : 0, index: false };
+  app.use('/uploads/pdfs', express.static(uploadDir, staticOptions));
+  app.use(express.static(path.join(rootDir, 'public'), staticOptions));
 
   app.use(express.json({ limit: '64kb' }));
   app.use(express.urlencoded({ extended: false, limit: '64kb' }));

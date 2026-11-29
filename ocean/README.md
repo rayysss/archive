@@ -151,6 +151,7 @@ Email `@demo.oceanstudy.local` tidak menerima surat sungguhan. Untuk demo reset 
 | `npm run css:watch` | Build CSS otomatis saat mengembangkan tampilan. |
 | `npm run db:init` | Membuat skema dan mengisi data demo. |
 | `npm run db:reset` | Menghapus dan membuat ulang seluruh tabel. |
+| `npm run db:deploy` | Membuat tabel yang belum ada di database produksi tanpa menghapus data. Tambah `-- --seed` untuk data demo pada database kosong. |
 | `npm run uploads:prune` | Menghapus PDF yatim yang tidak dirujuk `materials.file_url`. Tambah `-- --dry` untuk pratinjau. |
 | `npm test` | Smoke test end-to-end (server harus sudah hidup). |
 | `npm run visual` | Screenshot alur utama desktop/mobile dengan Chrome. |
@@ -192,6 +193,32 @@ Cara kerjanya:
 3. Melakukan commit dan push ke branch `main` di `https://github.com/rayysss/archive.git`.
 
 Lokasi salinan bisa diubah lewat variabel `OCEAN_ARCHIVE_DIR`, dan branch lewat `OCEAN_ARCHIVE_BRANCH`. Jika push ditolak karena riwayat remote berubah, jalankan `git -C ~/archive-repo pull --rebase` lalu ulangi.
+
+### Sinkronisasi otomatis lewat GitHub Actions
+
+Folder `.github/workflows/sync-archive.yml` menyalin proyek ke `archive/ocean` setiap ada push ke `main` di repository proyek. Tanpa secret, job dilewati sehingga tidak membuat status gagal.
+
+Setel sekali di repository proyek: **Settings**, **Secrets and variables**, **Actions**, **New repository secret**, nama `ARCHIVE_TOKEN`. Isinya Personal Access Token dengan izin **Contents: Read and write** pada repository `archive` (fine-grained token), atau classic token dengan scope `repo`.
+
+Setelah secret tersedia, setiap push ke `main` akan menambah commit `chore: sync ocean dari hackathon <sha>` di repository archive. Sinkronisasi manual tetap bisa memakai `npm run publish`.
+
+Berkas yang tidak pernah dikirim: `.env`, `node_modules/`, `backups/`, `*.log`, dan PDF hasil upload di `public/files/` maupun `public/uploads/pdfs/`.
+
+---
+
+## Deploy ke Railway (git-based)
+
+Setiap `git push` ke repository proyek memicu build dan deploy otomatis di Railway. Berkas `railway.json` sudah mengatur build, start command, dan healthcheck `/healthz`.
+
+Ringkasan langkah:
+
+1. Buat repository GitHub khusus dengan isi proyek sebagai root, bukan di dalam subfolder `ocean/`.
+2. Buat project Railway dari repository tersebut, lalu tambahkan database MySQL.
+3. Isi variabel: `DATABASE_URL=${{MySQL.MYSQL_URL}}`, `NODE_ENV=production`, `SESSION_SECRET`, `ADMIN_PASSWORD`, dan `UPLOAD_DIR=/data/uploads`.
+4. Tambahkan volume dengan mount path `/data` agar PDF bertahan saat redeploy.
+5. Jalankan `npm run db:deploy` sebagai pre-deploy command untuk membuat tabel tanpa menghapus data.
+
+Panduan lengkap, termasuk cara verifikasi dan rollback, ada di [`docs/deploy-railway.md`](docs/deploy-railway.md).
 
 ---
 

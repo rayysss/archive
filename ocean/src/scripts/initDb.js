@@ -10,7 +10,7 @@ import { courses, materials, demoUsers, demoRequests } from './seedData.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
 const force = process.argv.includes('--force');
-const uploadsDir = path.join(rootDir, 'public', 'uploads', 'pdfs');
+const uploadsDir = config.upload.dir;
 
 function log(message) {
   console.log(`[db] ${message}`);
@@ -63,44 +63,20 @@ async function createPdf(filePath, course, item) {
   });
 }
 
-async function main() {
-  if (!/^[A-Za-z0-9_]+$/.test(config.db.database)) {
-    throw new Error('Nama database hanya boleh berisi huruf, angka, dan garis bawah.');
-  }
-
-  const connection = await mysql.createConnection({
-    host: config.db.host,
-    port: config.db.port,
-    user: config.db.user,
-    password: config.db.password,
-    multipleStatements: true,
-  });
-
-  if (force) {
-    log(`Mode --force: menghapus database \`${config.db.database}\` lalu membuat ulang.`);
-    await connection.query(`DROP DATABASE IF EXISTS \`${config.db.database}\``);
-  }
-
-  await connection.query(
-    `CREATE DATABASE IF NOT EXISTS \`${config.db.database}\`
-     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-  );
-  await connection.query(`USE \`${config.db.database}\``);
-
-  const [existing] = await connection.query("SHOW TABLES LIKE 'users'");
-
-  if (existing.length > 0 && !force) {
-    const [[count]] = await connection.query('SELECT COUNT(*) AS total FROM users');
-    log(`Database sudah siap (${count.total} pengguna). Tidak ada perubahan.`);
-    log('Gunakan `npm run db:reset` bila ingin mengulang dari data awal.');
-    await connection.end();
-    return;
-  }
-
+/**
+ * Menerapkan db/schema.sql. Semua pernyataan memakai CREATE TABLE IF NOT EXISTS,
+ * jadi aman dijalankan berulang pada database yang sudah berisi data.
+ */
+export async function applySchema(connection) {
   const schema = await fs.promises.readFile(path.join(rootDir, 'db/schema.sql'), 'utf8');
   await connection.query(schema);
-  log('Skema tabel dibuat.');
+}
 
+/**
+ * Mengisi data demo. Hanya panggil saat tabel users masih kosong, karena
+ * seluruh baris memakai id tetap dan akan bentrok dengan data yang ada.
+ */
+export async function seedDemoData(connection) {
   for (const course of courses) {
     await connection.execute(
       `INSERT INTO courses (id, faculty, major, semester, course_code, course_name, lecturer_name)
@@ -173,6 +149,52 @@ async function main() {
   }
   log(`${demoRequests.length} permintaan partner demo dimasukkan.`);
 
+  log('Data demo siap.');
+}
+
+function connectOptions() {
+  return {
+    host: config.db.host,
+    port: config.db.port,
+    user: config.db.user,
+    password: config.db.password,
+    multipleStatements: true,
+    ssl: config.db.ssl ? { rejectUnauthorized: false } : undefined,
+  };
+}
+
+async function main() {
+  if (!/^[A-Za-z0-9_]+$/.test(config.db.database)) {
+    throw new Error('Nama database hanya boleh berisi huruf, angka, dan garis bawah.');
+  }
+
+  const connection = await mysql.createConnection(connectOptions());
+
+  if (force) {
+    log(`Mode --force: menghapus database \`${config.db.database}\` lalu membuat ulang.`);
+    await connection.query(`DROP DATABASE IF EXISTS \`${config.db.database}\``);
+  }
+
+  await connection.query(
+    `CREATE DATABASE IF NOT EXISTS \`${config.db.database}\`
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+  );
+  await connection.query(`USE \`${config.db.database}\``);
+
+  const [existing] = await connection.query("SHOW TABLES LIKE 'users'");
+
+  if (existing.length > 0 && !force) {
+    const [[count]] = await connection.query('SELECT COUNT(*) AS total FROM users');
+    log(`Database sudah siap (${count.total} pengguna). Tidak ada perubahan.`);
+    log('Gunakan `npm run db:reset` bila ingin mengulang dari data awal.');
+    await connection.end();
+    return;
+  }
+
+  await applySchema(connection);
+  log('Skema tabel dibuat.');
+  await seedDemoData(connection);
+
   const tables = ['users', 'courses', 'materials', 'match_requests'];
   for (const table of tables) {
     const [[row]] = await connection.query(`SELECT COUNT(*) AS total FROM ${table}`);
@@ -183,7 +205,11 @@ async function main() {
   log('Selesai. Jalankan `npm start` lalu buka http://localhost:3000.');
 }
 
-main().catch((error) => {
-  console.error('[db] Gagal:', error.message);
-  process.exitCode = 1;
-});
+const isDirectRun = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  main().catch((error) => {
+    console.error('[db] Gagal:', error.message);
+    process.exitCode = 1;
+  });
+}

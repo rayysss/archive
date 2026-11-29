@@ -11,6 +11,7 @@
     "demo": "npm run css:build && node src/server.js",
     "db:init": "node src/scripts/initDb.js",
     "db:reset": "node src/scripts/initDb.js --force",
+    "db:deploy": "node src/scripts/dbDeploy.js",
     "uploads:prune": "node src/scripts/pruneUploads.js",
     "css:build": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --minify",
     "css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --watch",

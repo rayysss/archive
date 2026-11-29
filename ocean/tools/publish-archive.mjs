@@ -12,7 +12,8 @@
  *   3. Commit lalu push ke branch OCEAN_ARCHIVE_BRANCH (default main).
  *
  * Yang TIDAK pernah dikirim: .env, node_modules/, backups/, *.log, dan
- * public/files/*.pdf. Berkas di luar folder proyek juga tidak disentuh.
+ * PDF hasil upload di public/files/ maupun public/uploads/pdfs/.
+ * Berkas di luar folder proyek juga tidak disentuh.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -57,9 +58,10 @@ function shouldCopy(src) {
   if (ignoredDirs.has(name) || ignoredFiles.has(name)) return false;
   if (name.endsWith('.log')) return false;
 
+  const normalized = src.split(path.sep).join('/');
   const isGeneratedPdf =
     name.toLowerCase().endsWith('.pdf') &&
-    src.split(path.sep).join('/').includes('/public/files/');
+    (normalized.includes('/public/files/') || normalized.includes('/public/uploads/pdfs/'));
 
   return !isGeneratedPdf;
 }

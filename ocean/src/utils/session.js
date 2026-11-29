@@ -10,7 +10,7 @@ export const SESSION_COOKIE_NAME = 'ocean.sid';
 export const sessionCookieOptions = Object.freeze({
   httpOnly: true,
   sameSite: 'lax',
-  secure: false,
+  secure: config.cookieSecure,
   path: '/',
   maxAge: DEFAULT_TTL,
 });
@@ -18,7 +18,7 @@ export const sessionCookieOptions = Object.freeze({
 export const sessionCookieClearOptions = Object.freeze({
   httpOnly: true,
   sameSite: 'lax',
-  secure: false,
+  secure: config.cookieSecure,
   path: '/',
 });
 

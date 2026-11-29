@@ -9,7 +9,7 @@ import { logger } from '../utils/logger.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
 
-export const uploadDir = path.join(rootDir, 'public', 'uploads', 'pdfs');
+export const uploadDir = config.upload.dir;
 const legacyDir = path.join(rootDir, 'public', 'files');
 const PDF_MAGIC = Buffer.from('%PDF-');
 

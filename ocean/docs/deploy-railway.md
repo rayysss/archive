@@ -1,35 +1,39 @@
-# Deploy ke Railway
+# Deploy ke Railway dari repo archive
 
-Panduan ini menghubungkan repository GitHub ke Railway sehingga setiap `git push`
-memicu build dan deploy otomatis. Konfigurasi build dan healthcheck sudah
-tersedia di `railway.json` pada root proyek.
+Panduan ini menghubungkan repository `rayysss/archive` ke Railway dengan
+**Root Directory** diarahkan ke `ocean`. Tidak perlu repository tambahan.
+Setiap `npm run publish` memicu build dan deploy otomatis.
 
-## 1. Kenapa butuh repository baru
+Konfigurasi build dan healthcheck sudah tersedia di `railway.json` pada folder
+proyek, sehingga ikut terbaca setelah root directory diarahkan ke `ocean`.
 
-Repository `archive` menyimpan proyek di dalam folder `ocean/`. Railway membaca
-`package.json` dari root repository, sehingga struktur itu tidak bisa langsung
-dipakai. Buat repository khusus dengan isi folder proyek sebagai root.
+## 1. Cara archive dipakai sebagai sumber deploy
 
-Langkah di folder `C:\xampp\htdocs\ocean`:
+Repository `archive` menyimpan proyek di dalam folder `ocean/`, sedangkan
+`package.json` dan `railway.json` berada di dalam folder itu. Railway mendukung
+pengaturan Root Directory per service, jadi folder `ocean` bisa dijadikan akar
+build tanpa memindahkan berkas.
 
-```powershell
-git remote add origin https://github.com/<username>/oceanstudy.git
-git branch -M main
-git push -u origin main
-```
+Konsekuensi yang perlu diketahui:
 
-Repository harus memuat `package.json`, `package-lock.json`, `src/`, `views/`,
-`public/`, `db/`, dan `railway.json` di root. Berkas `.env`, `node_modules/`,
-`backups/`, dan PDF upload tidak ikut karena sudah masuk `.gitignore`.
+- Setiap commit ke branch `main` archive memicu redeploy, termasuk perubahan
+  pada proyek lain di repository yang sama.
+- Folder `ocean` harus tetap memuat `package.json`, `package-lock.json`,
+  `railway.json`, `src/`, `views/`, `public/`, dan `db/`.
+- `.env`, `node_modules/`, `backups/`, dan PDF upload tidak pernah ada di
+  repository karena sudah masuk `.gitignore` dan filter `npm run publish`.
 
 ## 2. Membuat project Railway
 
 1. Buka https://railway.com dan pilih **New Project**.
-2. Pilih **Deploy from GitHub repo**, lalu pilih repository `oceanstudy`.
-3. Railway membuat satu service aplikasi dan langsung menjalankan build pertama.
-   Build boleh gagal dulu karena database belum ada.
-4. Pada project yang sama pilih **+ New** lalu **Database** lalu **MySQL**.
-   Tunggu hingga status MySQL aktif.
+2. Pilih **Deploy from GitHub repo**, lalu pilih `rayysss/archive`.
+3. Buka service yang terbentuk, masuk **Settings**, bagian **Source**, isi
+   **Root Directory** dengan `ocean`, lalu simpan. Railway akan memulai build
+   ulang dengan folder itu sebagai akar.
+4. Pada project yang sama pilih **+ New**, **Database**, **MySQL**. Tunggu
+   hingga MySQL aktif.
+
+Build pertama boleh gagal karena database dan variabel belum siap.
 
 ## 3. Mengisi variabel service aplikasi
 
@@ -111,24 +115,34 @@ menghapus seluruh database.
 
 ## 8. Alur kerja setelah aktif
 
-Setiap perubahan mengikuti alur yang sama:
+Satu perintah menjadi jalur publikasi, dari lokal sampai hosting:
 
 ```powershell
 git add .
 git commit -m "feat: deskripsi perubahan"
-git push
+npm run publish
 ```
 
-Railway mendeteksi push, menjalankan `npm ci`, `npm run build` (Tailwind),
-lalu `node src/server.js`. Healthcheck `/healthz` harus lulus agar deploy
-dianggap sukses.
+`npm run publish` menyalin proyek ke `archive/ocean`, melakukan commit, lalu
+push. Railway mendeteksi push tersebut, menjalankan `npm ci`,
+`npm run build` (Tailwind), lalu `node src/server.js`. Healthcheck `/healthz`
+harus lulus agar deploy dianggap sukses.
+
+Folder lokal tidak memiliki remote langsung ke archive. Jangan tambahkan remote
+`origin` yang menunjuk ke archive, karena riwayat lokal dan struktur
+repository berbeda.
 
 ## 9. Batasan yang perlu diingat
 
+- **Kredit uji terbatas**. Railway memberi kredit percobaan dengan masa pakai
+  terbatas. Pantau pemakaian di tab **Usage**; bila kredit habis, service
+  berhenti sampai ditingkatkan atau dipindahkan.
 - **Satu instance** disarankan karena Socket.IO memakai adaptor memori. Bila
   menaikkan jumlah replika, tambahkan sticky session dan adaptor Redis.
-- **Ukuran PDF** dibatasi `UPLOAD_MAX_MB`, default 5 MB. Volume Railway
-  berkapasitas sesuai paket.
+- **Repository bersama**. Commit apa pun di `archive` memicu redeploy. Bila
+  mulai mengganggu, pindahkan proyek ke repository khusus dan ubah sumber
+  service di Railway.
+- **Ukuran PDF** dibatasi `UPLOAD_MAX_MB`, default 5 MB.
 - **Build CSS** wajib ikut ter-build. `railway.json` sudah menjalankan
   `npm run build`; jangan hapus perintah itu.
 - **Rollback** dilakukan dari tab **Deployments**, pilih deploy sebelumnya lalu

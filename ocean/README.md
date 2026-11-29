@@ -194,13 +194,7 @@ Cara kerjanya:
 
 Lokasi salinan bisa diubah lewat variabel `OCEAN_ARCHIVE_DIR`, dan branch lewat `OCEAN_ARCHIVE_BRANCH`. Jika push ditolak karena riwayat remote berubah, jalankan `git -C ~/archive-repo pull --rebase` lalu ulangi.
 
-### Sinkronisasi otomatis lewat GitHub Actions
-
-Folder `.github/workflows/sync-archive.yml` menyalin proyek ke `archive/ocean` setiap ada push ke `main` di repository proyek. Tanpa secret, job dilewati sehingga tidak membuat status gagal.
-
-Setel sekali di repository proyek: **Settings**, **Secrets and variables**, **Actions**, **New repository secret**, nama `ARCHIVE_TOKEN`. Isinya Personal Access Token dengan izin **Contents: Read and write** pada repository `archive` (fine-grained token), atau classic token dengan scope `repo`.
-
-Setelah secret tersedia, setiap push ke `main` akan menambah commit `chore: sync ocean dari hackathon <sha>` di repository archive. Sinkronisasi manual tetap bisa memakai `npm run publish`.
+`archive` adalah satu-satunya repository tujuan. Folder lokal ini tidak punya remote, sehingga `git push` biasa tidak mengirim apa pun dan semua publikasi melewati `npm run publish`.
 
 Berkas yang tidak pernah dikirim: `.env`, `node_modules/`, `backups/`, `*.log`, dan PDF hasil upload di `public/files/` maupun `public/uploads/pdfs/`.
 
@@ -208,12 +202,12 @@ Berkas yang tidak pernah dikirim: `.env`, `node_modules/`, `backups/`, `*.log`, 
 
 ## Deploy ke Railway (git-based)
 
-Setiap `git push` ke repository proyek memicu build dan deploy otomatis di Railway. Berkas `railway.json` sudah mengatur build, start command, dan healthcheck `/healthz`.
+Deploy memakai repository `archive` dengan **Root Directory** diarahkan ke `ocean`. Tidak perlu repository tambahan. Setiap `npm run publish` memicu build dan deploy otomatis di Railway. Berkas `railway.json` di dalam folder proyek sudah mengatur build, start command, dan healthcheck `/healthz`.
 
 Ringkasan langkah:
 
-1. Buat repository GitHub khusus dengan isi proyek sebagai root, bukan di dalam subfolder `ocean/`.
-2. Buat project Railway dari repository tersebut, lalu tambahkan database MySQL.
+1. Buat project Railway dari repository `rayysss/archive`, lalu set Root Directory ke `ocean`.
+2. Tambahkan database MySQL.
 3. Isi variabel: `DATABASE_URL=${{MySQL.MYSQL_URL}}`, `NODE_ENV=production`, `SESSION_SECRET`, `ADMIN_PASSWORD`, dan `UPLOAD_DIR=/data/uploads`.
 4. Tambahkan volume dengan mount path `/data` agar PDF bertahan saat redeploy.
 5. Jalankan `npm run db:deploy` sebagai pre-deploy command untuk membuat tabel tanpa menghapus data.

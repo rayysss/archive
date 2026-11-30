@@ -155,6 +155,8 @@ Email `@demo.oceanstudy.local` tidak menerima surat sungguhan. Untuk demo reset 
 | `npm run uploads:prune` | Menghapus PDF yatim yang tidak dirujuk `materials.file_url`. Tambah `-- --dry` untuk pratinjau. |
 | `npm test` | Smoke test end-to-end (server harus sudah hidup). |
 | `npm run visual` | Screenshot alur utama desktop/mobile dengan Chrome. |
+| `npm run tunnel` | Membuat tunnel cloudflared, memverifikasi, lalu mencetak link publik. |
+| `npm run tunnel:stop` | Menghentikan tunnel cloudflared. |
 | `npm run publish` | Salin folder `ocean/` ke repo archive lalu commit dan push. |
 
 **Penting:** setiap kali menambah atau mengubah class Tailwind di `views/` atau `public/js/`, jalankan `npm run build`. Tanpa itu class baru tidak ada di `public/css/app.css`.
@@ -213,6 +215,27 @@ Ringkasan langkah:
 5. Jalankan `npm run db:deploy` sebagai pre-deploy command untuk membuat tabel tanpa menghapus data.
 
 Panduan lengkap, termasuk cara verifikasi dan rollback, ada di [`docs/deploy-railway.md`](docs/deploy-railway.md).
+
+---
+
+## Demo publik sementara (tunnel)
+
+Untuk membagikan aplikasi tanpa hosting, jalankan server lalu buat tunnel:
+
+```powershell
+npm start
+npm run tunnel
+```
+
+`npm run tunnel` memeriksa port 3000, menghentikan tunnel lama, menjalankan `cloudflared`, menunggu link muncul, lalu memverifikasi `/healthz` sebelum mencetak URL `https://xxx.trycloudflare.com`. Link terakhir disimpan di `.tunnel-url.txt` dan log di `.tunnel.log` (keduanya diabaikan Git).
+
+Menghentikan tunnel:
+
+```powershell
+npm run tunnel:stop
+```
+
+Syarat: `cloudflared` terpasang, server aplikasi berjalan, dan MySQL aktif. Setiap kali dijalankan, alamatnya berbeda. Proses tunnel berjalan terpisah dari terminal, tetapi bila laptop restart atau prosesnya dihentikan, link langsung mati.
 
 ---
 

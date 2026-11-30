@@ -17,6 +17,8 @@
     "css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./public/css/app.css --watch",
     "test": "node tests/smoke.mjs",
     "visual": "node tools/visual-check.mjs",
+    "tunnel": "node tools/tunnel.mjs",
+    "tunnel:stop": "node tools/tunnel.mjs --stop",
     "publish": "node tools/publish-archive.mjs"
   },
   "engines": {

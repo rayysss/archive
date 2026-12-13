@@ -189,7 +189,7 @@ const confirmAction = createConfirm();
 async function performLogout(button) {
   const confirmed = await confirmAction({
     title: 'Keluar dari OceanStudy?',
-    message: 'Sesi belajar kamu akan diakhiri dan koneksi ruang chat ditutup. Materi serta riwayat tetap tersimpan.',
+    message: 'Sesi belajar dan data aktivitasmu akan dihapus. Koneksi ruang chat juga ditutup.',
     confirmLabel: 'Keluar',
     cancelLabel: 'Tetap di sini',
     tone: 'danger',
@@ -240,6 +240,18 @@ window.Ocean = {
   confirm: confirmAction,
   socket: initSocket(),
 };
+
+if (context.userId) {
+  const heartbeat = () => fetch('/api/presence', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-csrf-token': context.csrfToken },
+  }).catch(() => {});
+  window.setInterval(heartbeat, 20_000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') heartbeat();
+  });
+}
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initGlobalUi);

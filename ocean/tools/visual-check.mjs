@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
  *   npm run visual
  */
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3001';
 const OUT_DIR = process.env.SHOT_DIR || path.join(process.env.TEMP || '.', 'oceanstudy-shots');
 const CHROME_PATH =
   process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';

@@ -19,20 +19,13 @@
   </a>
 
   <div class="flex min-h-screen flex-col">
-    <%- include('partials/header') %>
+    <% if (currentUser) { %><%- include('partials/header') %><% } %>
     <%- include('partials/flash') %>
 
     <main id="main-content" class="flex-1 pb-24 md:pb-0">
       <%- body %>
     </main>
 
-    <footer class="mt-auto border-t border-line/70 bg-canvas/60">
-      <div class="container-page flex flex-wrap items-center justify-center gap-x-2 gap-y-1 py-4 text-center text-[11.5px] text-slate">
-        <p>Ruang belajar tenang: materi dosen, kuis adaptif, dan diskusi teks.</p>
-        <span aria-hidden="true" class="text-mist">·</span>
-        <a href="/admin" class="font-semibold text-action hover:text-action-hover">Panel admin</a>
-      </div>
-    </footer>
   </div>
 
   <%- include('partials/mobile-nav') %>

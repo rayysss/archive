@@ -6,9 +6,8 @@ import { fileURLToPath } from 'node:url';
 const configDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(configDir, '../..');
 
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3001);
 const adminTtlMinutes = Number(process.env.ADMIN_SESSION_TTL_MINUTES || 120);
-const resetTtlMinutes = Number(process.env.RESET_TOKEN_TTL_MINUTES || 15);
 const uploadMaxMb = Math.max(1, Number(process.env.UPLOAD_MAX_MB || 5));
 const isProduction = (process.env.NODE_ENV || 'development') === 'production';
 const railwayDomain = String(process.env.RAILWAY_PUBLIC_DOMAIN || '').trim();
@@ -92,10 +91,6 @@ export const config = {
     password: process.env.ADMIN_PASSWORD || '',
     ttlMs: Math.max(5, Number.isFinite(adminTtlMinutes) ? adminTtlMinutes : 120) * 60_000,
   },
-  auth: {
-    resetTtlMs: Math.max(5, Number.isFinite(resetTtlMinutes) ? resetTtlMinutes : 15) * 60_000,
-    demoToken: String(process.env.DEMO_SEED_TOKEN || '123456'),
-  },
   upload: {
     maxMb: uploadMaxMb,
     maxBytes: uploadMaxMb * 1024 * 1024,
@@ -104,14 +99,6 @@ export const config = {
     dir: process.env.UPLOAD_DIR
       ? path.resolve(process.env.UPLOAD_DIR)
       : path.join(rootDir, 'public', 'uploads', 'pdfs'),
-  },
-  mail: {
-    host: process.env.SMTP_HOST || '',
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true',
-    user: process.env.SMTP_USER || '',
-    pass: process.env.SMTP_PASS || '',
-    from: process.env.MAIL_FROM || 'OceanStudy <no-reply@oceanstudy.local>',
   },
   db: {
     host: databaseUrl?.host || process.env.DB_HOST || '127.0.0.1',
@@ -158,16 +145,8 @@ export function configWarnings() {
     warnings.push('SESSION_SECRET tidak diset. Sesi akan hilang setiap server restart.');
   }
 
-  if (!config.mail.host) {
-    warnings.push('SMTP belum dikonfigurasi. Link reset token akan dicetak di terminal.');
-  }
-
   if (config.isProduction && !process.env.UPLOAD_DIR) {
     warnings.push('UPLOAD_DIR belum diset. PDF upload akan hilang setiap redeploy pada platform dengan disk sementara.');
-  }
-
-  if (config.isProduction && !process.env.APP_URL && !process.env.RAILWAY_PUBLIC_DOMAIN) {
-    warnings.push('APP_URL atau RAILWAY_PUBLIC_DOMAIN belum diset. Tautan reset token bisa memakai domain yang salah.');
   }
 
   return warnings;

@@ -55,7 +55,7 @@ export function createRateLimiter({ scope = 'default', windowMs = 60_000, max = 
     const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
     res.set('Retry-After', String(retryAfter));
 
-    if (req.path.startsWith('/api')) {
+    if (req.originalUrl.startsWith('/api/')) {
       res.status(429).json({ error: `Terlalu banyak percobaan. Coba lagi dalam ${retryAfter} detik.` });
       return;
     }

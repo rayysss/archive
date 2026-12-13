@@ -6,8 +6,7 @@ import { generateQuiz, sanitizeQuizPreferences, publicQuestions } from '../servi
 import { createQuizSession, getQuizSession, submitAnswer, finishQuiz, buildResult } from '../services/quizzes.js';
 import { searchPartners, findMoreOffers, acceptOffer, listOffers, joinGroupRoom } from '../services/matching.js';
 import { sendMessage, endRoom, getRoomForUser } from '../services/rooms.js';
-import { suggestIdentities } from '../services/identity.js';
-import { registerUser, loginUser } from '../services/auth.js';
+import { createGuest, deleteGuest, touchGuest } from '../services/guests.js';
 import { parseId } from '../utils/parse.js';
 import { logger } from '../utils/logger.js';
 import {
@@ -16,45 +15,9 @@ import {
   startUserSession,
 } from '../utils/session.js';
 
-export async function registerHandler(req, res) {
-  const token = String(req.body.token ?? '');
-  const tokenConfirm = String(req.body.tokenConfirm ?? '');
-
-  assert(token && token === tokenConfirm, 'Konfirmasi token tidak sama.', 422, 'token_mismatch');
-
-  const user = await registerUser({
-    name: req.body.name,
-    major: req.body.major,
-    semester: Number(req.body.semester),
-    email: req.body.email,
-    token,
-  });
-
+export async function guestHandler(req, res) {
+  const user = await createGuest(req.body.name);
   const redirectTo = await startUserSession(req, user.id);
-
-  res.status(201).json({
-    ok: true,
-    user: {
-      id: user.id,
-      name: user.name,
-      major: user.major,
-      semester: user.semester,
-    },
-    redirectTo,
-    csrfToken: req.session.csrfToken,
-  });
-}
-
-export async function loginHandler(req, res) {
-  const user = await loginUser({
-    name: req.body.name,
-    major: req.body.major,
-    semester: Number(req.body.semester),
-    token: String(req.body.token ?? ''),
-  });
-
-  const redirectTo = await startUserSession(req, user.id);
-
   res.json({
     ok: true,
     user: {
@@ -68,30 +31,22 @@ export async function loginHandler(req, res) {
   });
 }
 
-export async function identitySuggestHandler(req, res) {
-  const term = String(req.query.q ?? req.query.name ?? '').trim();
-  res.set('Cache-Control', 'no-store');
-
-  if (term.length < 3) {
-    res.json({ ok: true, suggestions: [] });
-    return;
-  }
-
-  const suggestions = await suggestIdentities(term);
-  res.json({ ok: true, suggestions });
+export async function presenceHandler(req, res) {
+  await touchGuest(req.currentUser.id);
+  res.status(204).end();
 }
 
-export function logoutHandler(req, res) {
+export async function logoutHandler(req, res) {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.set('Pragma', 'no-cache');
 
   const userId = Number(req.session?.userId) || 0;
   const io = req.app.get('io');
 
+  await deleteGuest(userId);
+
   req.session.destroy((error) => {
-    if (error) {
-      logger.error('[auth] Gagal menghancurkan sesi saat logout:', error);
-    }
+    if (error) logger.error('[session] Gagal menghancurkan sesi saat logout:', error);
 
     if (userId && io) {
       io.in(`user:${userId}`).disconnectSockets(true);

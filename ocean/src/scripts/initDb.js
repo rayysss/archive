@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 import PDFDocument from 'pdfkit';
 import { config } from '../config/index.js';
-import { hashToken } from '../utils/token.js';
 import { courses, materials, demoUsers, demoRequests } from './seedData.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -70,6 +69,13 @@ async function createPdf(filePath, course, item) {
 export async function applySchema(connection) {
   const schema = await fs.promises.readFile(path.join(rootDir, 'db/schema.sql'), 'utf8');
   await connection.query(schema);
+  const [guestColumn] = await connection.query("SHOW COLUMNS FROM users LIKE 'is_guest'");
+  if (!guestColumn.length) await connection.query('ALTER TABLE users ADD COLUMN is_guest TINYINT(1) NOT NULL DEFAULT 0 AFTER token_updated_at');
+  await connection.query('ALTER TABLE users MODIFY faculty VARCHAR(80) NULL, MODIFY major VARCHAR(80) NULL, MODIFY semester TINYINT UNSIGNED NULL');
+  const [legacyIndex] = await connection.query("SHOW INDEX FROM users WHERE Key_name = 'uniq_user_login'");
+  if (legacyIndex.length) await connection.query('ALTER TABLE users DROP INDEX uniq_user_login');
+  const [identityIndex] = await connection.query("SHOW INDEX FROM users WHERE Key_name = 'idx_user_identity'");
+  if (!identityIndex.length) await connection.query('ALTER TABLE users ADD INDEX idx_user_identity (name, major, semester)');
 }
 
 /**
@@ -130,12 +136,12 @@ export async function seedDemoData(connection) {
 
   for (const user of demoUsers) {
     await connection.execute(
-      `INSERT INTO users (id, name, email, token_hash, token_updated_at, faculty, major, semester, last_active_at)
-       VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, NOW())`,
-      [user.id, user.name, user.email, hashToken(config.auth.demoToken), user.faculty, user.major, user.semester]
+      `INSERT INTO users (id, name, email, faculty, major, semester, last_active_at)
+       VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+      [user.id, user.name, user.email, user.faculty, user.major, user.semester]
     );
   }
-  log(`${demoUsers.length} mahasiswa demo dimasukkan. Token awal: ${config.auth.demoToken}`);
+  log(`${demoUsers.length} profil referensi dimasukkan.`);
 
   for (const request of demoRequests) {
     const courseId = courseIdByCode.get(request.courseCode);
@@ -202,7 +208,7 @@ async function main() {
   }
 
   await connection.end();
-  log('Selesai. Jalankan `npm start` lalu buka http://localhost:3000.');
+  log(`Selesai. Jalankan \`npm start\` lalu buka http://localhost:${config.port}.`);
 }
 
 const isDirectRun = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

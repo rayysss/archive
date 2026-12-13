@@ -1,199 +1,23 @@
-<div class="container-page">
-  <div class="grid gap-10 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:py-16">
-    <section class="animate-rise">
-      <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate">
-        <span class="h-1.5 w-1.5 rounded-full bg-aqua"></span>
-        Ruang belajar kolaboratif mahasiswa
-      </span>
+<div class="container-page flex min-h-[78vh] items-center justify-center py-10">
+  <section class="w-full max-w-md animate-rise">
+    <div class="mb-7 text-center">
+      <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white"><%- icon('waves', 'h-6 w-6') %></span>
+      <p class="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-action">OceanStudy</p>
+      <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-ink">Mulai belajar bareng.</h1>
+      <p class="mt-2 text-sm leading-relaxed text-slate">Masukkan nama untuk langsung masuk. Sesi dan datamu akan terhapus setelah keluar atau tidak aktif.</p>
+    </div>
 
-      <h1 class="mt-5 text-[2.1rem] font-extrabold leading-[1.12] tracking-tight text-ink sm:text-5xl">
-        Belajar lebih tenang,<br class="hidden sm:block">
-        <span class="text-action">bareng yang sepemahaman.</span>
-      </h1>
-
-      <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-slate">
-        Materi dosen yang rapi, kuis adaptif sesuai levelmu, dan partner belajar dengan topik yang sama.
-        Daftar sekali dengan email dan token 6 digit, lalu masuk cepat di kunjungan berikutnya.
-      </p>
-
-      <ul class="mt-7 hidden gap-3 sm:grid sm:grid-cols-3">
-        <% [
-          { title: 'Materi tervalidasi', desc: 'Cheat sheet 5 menit dan modul dosen.' },
-          { title: 'Kuis adaptif', desc: 'Soal menyesuaikan level dan fokusmu.' },
-          { title: 'Partner tepat', desc: 'Match materi sama, atau tawaran cerdas.' }
-        ].forEach(function (item) { %>
-          <li class="rounded-xl border border-line/80 bg-surface/70 p-3.5">
-            <p class="text-xs font-bold text-ink"><%= item.title %></p>
-            <p class="mt-1 text-[11.5px] leading-snug text-slate"><%= item.desc %></p>
-          </li>
-        <% }) %>
-      </ul>
-
-      <div class="mt-8 hidden items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:flex">
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-aqua-soft text-action-hover">
-          <%- icon('pencil', 'h-5 w-5') %>
-        </span>
-        <p class="text-xs leading-relaxed text-slate">
-          <span class="font-semibold text-ink">Fokus pada yang penting.</span>
-          Tanpa video conference, tanpa pop-up bertumpuk. Hanya materi, latihan, dan diskusi teks.
-        </p>
+    <form id="guest-form" class="card space-y-4 p-5 sm:p-6" novalidate>
+      <div>
+        <label for="guest-name" class="field-label">Nama</label>
+        <input id="guest-name" name="name" type="text" class="field" placeholder="Contoh: Nadia" autocomplete="name" maxlength="80" required autofocus>
       </div>
-    </section>
-
-    <section class="animate-rise lg:pl-2" style="animation-delay: 90ms">
-      <div class="card overflow-hidden">
-        <div class="px-5 pt-5 sm:px-6">
-          <div class="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1" role="tablist" aria-label="Pilih peran masuk">
-            <button
-              type="button"
-              role="tab"
-              id="tab-student"
-              aria-controls="panel-student"
-              aria-selected="<%= activeRole !== 'admin' %>"
-              data-role-tab="student"
-              class="rounded-lg px-3 py-2 text-[12.5px] font-semibold transition <%= activeRole !== 'admin' ? 'bg-surface text-ink shadow-card' : 'text-slate hover:text-ink' %>">
-              Mahasiswa
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-admin"
-              aria-controls="panel-admin"
-              aria-selected="<%= activeRole === 'admin' %>"
-              data-role-tab="admin"
-              class="rounded-lg px-3 py-2 text-[12.5px] font-semibold transition <%= activeRole === 'admin' ? 'bg-surface text-ink shadow-card' : 'text-slate hover:text-ink' %>">
-              Admin
-            </button>
-          </div>
-        </div>
-
-        <div class="px-5 pb-1 pt-5 sm:px-6">
-          <h2 class="text-xl font-bold tracking-tight text-ink">Masuk ke OceanStudy</h2>
-          <p class="mt-1 text-xs leading-relaxed text-slate">Pilih peran, lalu isi data yang diminta.</p>
-        </div>
-
-        <div id="panel-student" role="tabpanel" aria-labelledby="tab-student" class="<%= activeRole === 'admin' ? 'hidden' : '' %>">
-          <form id="login-form" data-auth-form="login" class="space-y-4 px-6 py-5" novalidate>
-            <div>
-              <label for="login-name" class="field-label">Nama lengkap</label>
-              <div class="relative">
-                <input
-                  id="login-name"
-                  name="name"
-                  type="text"
-                  class="field"
-                  placeholder="Contoh: Nadia Prameswari"
-                  autocomplete="off"
-                  maxlength="80"
-                  required
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded="false"
-                  aria-controls="identity-suggestions"
-                  aria-describedby="identity-name-hint"
-                  data-identity-name>
-                <ul
-                  id="identity-suggestions"
-                  role="listbox"
-                  aria-label="Saran nama"
-                  class="absolute left-0 right-0 top-full z-30 mt-1 hidden max-h-56 overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-lift"
-                  data-identity-suggestions></ul>
-              </div>
-              <p id="identity-name-hint" class="mt-1.5 hidden text-[11px] leading-relaxed text-slate" data-identity-hint></p>
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label for="login-major" class="field-label">Program studi</label>
-                <select id="login-major" name="major" class="field" required>
-                  <option value="" selected disabled>Pilih prodi</option>
-                  <% academic.prodi.forEach(function (prodi) { %>
-                    <option value="<%= prodi.name %>"><%= prodi.name %></option>
-                  <% }) %>
-                </select>
-              </div>
-              <div>
-                <label for="login-semester" class="field-label">Semester</label>
-                <select id="login-semester" name="semester" class="field" required>
-                  <option value="" selected disabled>Pilih</option>
-                  <% semesters.forEach(function (semester) { %>
-                    <option value="<%= semester %>"><%= semester %></option>
-                  <% }) %>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <label for="login-token" class="field-label">Token masuk</label>
-                <a href="/forgot-token" class="text-[11px] font-semibold text-action hover:text-action-hover">Lupa Token?</a>
-              </div>
-              <input
-                id="login-token"
-                name="token"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]{6}"
-                minlength="6"
-                maxlength="6"
-                autocomplete="one-time-code"
-                class="field tracking-[0.35em]"
-                placeholder="••••••"
-                required>
-              <p class="mt-1.5 text-[11px] leading-relaxed text-slate">Token 6 digit yang Anda buat saat mendaftar.</p>
-            </div>
-
-            <div data-auth-error class="hidden rounded-xl border border-coral bg-coral-soft px-3.5 py-2.5 text-xs font-medium text-coral-hover" role="alert"></div>
-
-            <button type="submit" class="btn-primary w-full">
-              Masuk
-              <%- icon('arrowRight', 'h-4 w-4') %>
-            </button>
-
-            <p class="text-center text-[11.5px] leading-relaxed text-slate">
-              Belum punya akun?
-              <a href="/register" class="font-semibold text-action hover:text-action-hover">Daftar di sini</a>
-            </p>
-          </form>
-        </div>
-
-        <div id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" class="<%= activeRole === 'admin' ? '' : 'hidden' %>">
-          <form method="post" action="/admin/login" class="space-y-4 px-6 py-5" data-admin-login>
-            <input type="hidden" name="_token" value="<%= csrfToken %>">
-            <input type="hidden" name="next" value="/admin">
-
-            <div>
-              <label for="welcome-admin-password" class="field-label">Kata sandi admin</label>
-              <input
-                id="welcome-admin-password"
-                name="password"
-                type="password"
-                class="field mt-1.5"
-                placeholder="Masukkan kata sandi"
-                autocomplete="current-password"
-                required
-                <%= adminConfigured ? '' : 'disabled' %>>
-            </div>
-
-            <% if (!adminConfigured) { %>
-              <div class="flex items-start gap-2.5 rounded-xl border border-line bg-canvas px-3.5 py-3 text-[12px] leading-relaxed text-slate" role="status">
-                <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-mist"></span>
-                <p>Admin belum aktif. Isi <code class="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-ink">ADMIN_PASSWORD</code> di <code class="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-ink">.env</code>, lalu jalankan ulang server.</p>
-              </div>
-            <% } %>
-
-            <button type="submit" class="btn-primary w-full" data-submit data-busy-label="Memeriksa..." <%= adminConfigured ? '' : 'disabled' %>>
-              <span data-submit-label>Masuk panel admin</span>
-            </button>
-
-            <p class="text-center text-[11px] leading-relaxed text-slate">
-              Sesi admin terpisah dan berakhir otomatis saat tidak aktif.
-            </p>
-          </form>
-        </div>
-      </div>
-    </section>
-  </div>
+      <div data-auth-error class="hidden rounded-xl border border-coral bg-coral-soft px-3.5 py-2.5 text-xs font-medium text-coral-hover" role="alert"></div>
+      <button type="submit" class="btn-primary w-full" data-submit data-busy-label="Menyiapkan...">
+        <span data-submit-label>Masuk dan mulai</span><%- icon('arrowRight', 'h-4 w-4') %>
+      </button>
+      <p class="text-center text-[11px] text-slate">Tanpa akun, email, atau kata sandi.</p>
+    </form>
+    <p class="mt-5 text-center text-xs text-slate"><a href="/admin/login" class="font-semibold text-action hover:text-action-hover">Panel admin</a></p>
+  </section>
 </div>
-
-<script type="application/json" id="academic-data"><%- JSON.stringify({ prodi: academic.prodi.map(function (prodi) { return { name: prodi.name }; }) }).replace(/</g, '\\u003c') %></script>

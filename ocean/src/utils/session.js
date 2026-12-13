@@ -3,7 +3,7 @@ import session from 'express-session';
 import { pool } from '../config/database.js';
 import { config } from '../config/index.js';
 
-const DEFAULT_TTL = 7 * 24 * 60 * 60 * 1000;
+const DEFAULT_TTL = 60 * 60 * 1000;
 
 export const SESSION_COOKIE_NAME = 'ocean.sid';
 
@@ -12,7 +12,6 @@ export const sessionCookieOptions = Object.freeze({
   sameSite: 'lax',
   secure: config.cookieSecure,
   path: '/',
-  maxAge: DEFAULT_TTL,
 });
 
 export const sessionCookieClearOptions = Object.freeze({

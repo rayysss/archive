@@ -21,7 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectDir = path.resolve(__dirname, '..');
 const logPath = path.join(projectDir, '.tunnel.log');
 const urlPath = path.join(projectDir, '.tunnel-url.txt');
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3001);
 const urlPattern = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
 
 function log(message) {

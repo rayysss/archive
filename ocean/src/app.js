@@ -14,12 +14,19 @@ import { createSessionMiddleware } from './utils/session.js';
 import { pageErrorHandler, apiErrorHandler } from './middlewares/errors.js';
 import { renderError } from './utils/render.js';
 import { wrap } from './utils/handler.js';
+import { deleteExpiredGuests } from './services/guests.js';
+import { logger } from './utils/logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
 export function createApp() {
   const app = express();
+
+  const guestCleanup = setInterval(() => {
+    deleteExpiredGuests().catch((error) => logger.error('[guest] Pembersihan sesi gagal:', error));
+  }, 30_000);
+  guestCleanup.unref?.();
 
   app.set('views', path.join(rootDir, 'views'));
   app.set('view engine', 'ejs');

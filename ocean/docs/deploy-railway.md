@@ -45,11 +45,9 @@ Buka service aplikasi, tab **Variables**, lalu tambahkan:
 | `NODE_ENV` | `production` | Mengaktifkan cookie secure dan cache statis. |
 | `SESSION_SECRET` | hasil `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | Minimal 32 karakter. Tanpa ini sesi hilang setiap restart. |
 | `ADMIN_PASSWORD` | sandi panel admin | Kosong berarti `/admin` nonaktif. |
-| `DEMO_SEED_TOKEN` | `123456` | Token awal akun hasil seed. |
 | `UPLOAD_DIR` | `/data/uploads` | Harus sama dengan mount volume pada langkah 4. |
 | `TZ` | `Asia/Jakarta` | Zona waktu log dan tanggal. |
 | `LOG_LEVEL` | `info` | `debug` hanya untuk investigasi. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | sesuai penyedia email | Bila kosong, tautan reset token dicetak ke log deploy. |
 | `APP_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` | Boleh dikosongkan karena `RAILWAY_PUBLIC_DOMAIN` dibaca otomatis. |
 
 Catatan koneksi: `MYSQL_URL` memakai jaringan internal Railway sehingga tidak
@@ -107,7 +105,7 @@ menghapus seluruh database.
 
 1. Buka `https://<domain>/healthz`. Respons yang benar:
    `{"ok":true,"service":"oceanstudy"}` dengan status 200.
-2. Buka halaman utama, login dengan akun demo dan token `123456`.
+2. Buka halaman utama dan mulai sesi dengan memasukkan nama.
 3. Unggah satu PDF dari panel admin, lalu lakukan **Redeploy**. Buka kembali
    PDF tersebut. Bila masih bisa dibuka, volume sudah benar.
 4. Cek log deploy: tidak boleh ada peringatan `UPLOAD_DIR belum diset` atau

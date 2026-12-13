@@ -22,7 +22,6 @@ const viewsRoot = path.resolve(__dirname, '../../views');
 
 const scriptsByView = {
   welcome: ['/js/identity.js'],
-  register: ['/js/identity.js'],
   materials: ['/js/materials.js'],
   material: ['/js/material.js'],
   'quiz-setup': ['/js/quiz-setup.js'],

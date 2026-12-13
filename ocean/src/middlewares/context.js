@@ -85,7 +85,7 @@ export async function contextMiddleware(req, res, next) {
 
     if (req.session.userId) {
       const currentUser = await one(
-        `SELECT id, name, faculty, major, semester, last_active_at, created_at
+        `SELECT id, name, faculty, major, semester, is_guest, last_active_at, created_at
            FROM users WHERE id = ? LIMIT 1`,
         [req.session.userId]
       );

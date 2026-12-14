@@ -8,6 +8,7 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS users (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name           VARCHAR(80) NOT NULL,
+    guest_key      VARCHAR(80) NULL,
     email          VARCHAR(190) NULL,
     token_hash     VARCHAR(255) NULL,
     token_updated_at DATETIME NULL,
@@ -19,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uniq_users_email (email),
+    UNIQUE KEY uniq_guest_key (guest_key),
     KEY idx_user_identity (name, major, semester),
     KEY idx_users_active (last_active_at),
     KEY idx_users_matching (major, semester, last_active_at)

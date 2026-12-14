@@ -6,7 +6,7 @@ import { generateQuiz, sanitizeQuizPreferences, publicQuestions } from '../servi
 import { createQuizSession, getQuizSession, submitAnswer, finishQuiz, buildResult } from '../services/quizzes.js';
 import { searchPartners, findMoreOffers, acceptOffer, listOffers, joinGroupRoom } from '../services/matching.js';
 import { sendMessage, endRoom, getRoomForUser } from '../services/rooms.js';
-import { createGuest, deleteGuest, touchGuest } from '../services/guests.js';
+import { createGuest, endGuestSession, touchGuest } from '../services/guests.js';
 import { parseId } from '../utils/parse.js';
 import { logger } from '../utils/logger.js';
 import {
@@ -43,7 +43,7 @@ export async function logoutHandler(req, res) {
   const userId = Number(req.session?.userId) || 0;
   const io = req.app.get('io');
 
-  await deleteGuest(userId);
+  await endGuestSession(userId);
 
   req.session.destroy((error) => {
     if (error) logger.error('[session] Gagal menghancurkan sesi saat logout:', error);

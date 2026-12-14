@@ -71,11 +71,15 @@ export async function applySchema(connection) {
   await connection.query(schema);
   const [guestColumn] = await connection.query("SHOW COLUMNS FROM users LIKE 'is_guest'");
   if (!guestColumn.length) await connection.query('ALTER TABLE users ADD COLUMN is_guest TINYINT(1) NOT NULL DEFAULT 0 AFTER token_updated_at');
+  const [guestKeyColumn] = await connection.query("SHOW COLUMNS FROM users LIKE 'guest_key'");
+  if (!guestKeyColumn.length) await connection.query('ALTER TABLE users ADD COLUMN guest_key VARCHAR(80) NULL AFTER name');
   await connection.query('ALTER TABLE users MODIFY faculty VARCHAR(80) NULL, MODIFY major VARCHAR(80) NULL, MODIFY semester TINYINT UNSIGNED NULL');
   const [legacyIndex] = await connection.query("SHOW INDEX FROM users WHERE Key_name = 'uniq_user_login'");
   if (legacyIndex.length) await connection.query('ALTER TABLE users DROP INDEX uniq_user_login');
   const [identityIndex] = await connection.query("SHOW INDEX FROM users WHERE Key_name = 'idx_user_identity'");
   if (!identityIndex.length) await connection.query('ALTER TABLE users ADD INDEX idx_user_identity (name, major, semester)');
+  const [guestKeyIndex] = await connection.query("SHOW INDEX FROM users WHERE Key_name = 'uniq_guest_key'");
+  if (!guestKeyIndex.length) await connection.query('ALTER TABLE users ADD UNIQUE INDEX uniq_guest_key (guest_key)');
 }
 
 /**

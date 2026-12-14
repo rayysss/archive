@@ -3,58 +3,112 @@ import { assert } from '../utils/errors.js';
 
 const GUEST_TTL_SECONDS = 60;
 
+export function normalizeGuestName(value) {
+  const key = String(value ?? '')
+    .normalize('NFKC')
+    .trim()
+    .toLocaleLowerCase('id-ID')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '');
+
+  assert(key.length >= 2 && key.length <= 80, 'Nama harus berisi 2–80 huruf atau angka.', 422, 'invalid_name');
+  return key;
+}
+
 export async function createGuest(name) {
-  const cleanName = String(name ?? '').trim().replace(/\s+/g, ' ');
-  assert(cleanName.length >= 2 && cleanName.length <= 80, 'Nama harus 2–80 karakter.', 422, 'invalid_name');
+  const key = normalizeGuestName(name);
   const result = await execute(
-    `INSERT INTO users (name, faculty, major, semester, is_guest, last_active_at)
-     VALUES (?, NULL, NULL, NULL, 1, NOW())`,
-    [cleanName]
+    `INSERT INTO users (name, guest_key, faculty, major, semester, is_guest, last_active_at)
+     VALUES (?, ?, NULL, NULL, NULL, 1, NOW())
+     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), last_active_at = NOW()`,
+    [key, key]
   );
-  return { id: result.insertId, name: cleanName, major: null, semester: null };
+  return { id: result.insertId, name: key, major: null, semester: null };
 }
 
 export async function touchGuest(userId) {
   await execute('UPDATE users SET last_active_at = NOW() WHERE id = ? AND is_guest = 1', [userId]);
 }
 
-export async function deleteGuest(userId, expiredAfterSeconds = 0) {
+async function hasSavedActivity(connection, userId) {
+  const [rows] = await connection.execute(
+    `SELECT EXISTS (SELECT 1 FROM quiz_sessions WHERE user_id = ?) OR
+            EXISTS (SELECT 1 FROM room_participants WHERE user_id = ?) AS has_activity`,
+    [userId, userId]
+  );
+  return Boolean(rows[0]?.has_activity);
+}
+
+async function deleteGuestData(connection, userId) {
+  const [rooms] = await connection.execute('SELECT room_id FROM room_participants WHERE user_id = ?', [userId]);
+  await connection.execute("DELETE FROM sessions WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.userId')) = ?", [String(userId)]);
+  await connection.execute('DELETE FROM quiz_sessions WHERE user_id = ?', [userId]);
+  await connection.execute('DELETE FROM users WHERE id = ? AND is_guest = 1', [userId]);
+
+  if (rooms.length) {
+    const roomIds = rooms.map((room) => room.room_id);
+    const placeholders = roomIds.map(() => '?').join(', ');
+    await connection.execute(
+      `DELETE FROM study_rooms
+        WHERE id IN (${placeholders})
+          AND NOT EXISTS (SELECT 1 FROM room_participants rp WHERE rp.room_id = study_rooms.id)`,
+      roomIds
+    );
+  }
+}
+
+export async function endGuestSession(userId) {
   if (!userId) return;
   await transaction(async (connection) => {
-    if (expiredAfterSeconds) {
-      const [rows] = await connection.execute(
-        `SELECT id FROM users
-          WHERE id = ? AND is_guest = 1
-            AND last_active_at < NOW() - INTERVAL ? SECOND
-          LIMIT 1 FOR UPDATE`,
-        [userId, expiredAfterSeconds]
-      );
-      if (!rows.length) return;
-    }
+    const [users] = await connection.execute('SELECT id FROM users WHERE id = ? AND is_guest = 1 FOR UPDATE', [userId]);
+    if (!users.length) return;
 
-    const [rooms] = await connection.execute('SELECT room_id FROM room_participants WHERE user_id = ?', [userId]);
-    await connection.execute("DELETE FROM sessions WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.userId')) = ?", [String(userId)]);
-    await connection.execute('DELETE FROM quiz_sessions WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_guest = 1)', [userId, userId]);
-    await connection.execute('DELETE FROM users WHERE id = ? AND is_guest = 1', [userId]);
-
-    if (rooms.length) {
-      const roomIds = rooms.map((room) => room.room_id);
-      const placeholders = roomIds.map(() => '?').join(', ');
+    if (await hasSavedActivity(connection, userId)) {
       await connection.execute(
-        `DELETE FROM study_rooms
-          WHERE id IN (${placeholders})
-            AND NOT EXISTS (SELECT 1 FROM room_participants rp WHERE rp.room_id = study_rooms.id)`,
-        roomIds
+        `UPDATE match_requests SET status = 'cancelled'
+          WHERE user_id = ? AND status IN ('searching', 'offered')`,
+        [userId]
       );
+      await connection.execute(
+        `UPDATE match_offers mo JOIN match_requests mr ON mr.id = mo.request_id
+            SET mo.status = 'declined'
+          WHERE mr.user_id = ? AND mo.status = 'pending'`,
+        [userId]
+      );
+      await connection.execute(
+        `UPDATE match_offers SET status = 'declined'
+          WHERE candidate_user_id = ? AND status = 'pending'`,
+        [userId]
+      );
+      return;
     }
+
+    await deleteGuestData(connection, userId);
   });
 }
 
 export async function deleteExpiredGuests() {
   const rows = await query(
-    'SELECT id FROM users WHERE is_guest = 1 AND last_active_at < NOW() - INTERVAL ? SECOND LIMIT 100',
+    `SELECT u.id FROM users u
+      WHERE u.is_guest = 1
+        AND u.last_active_at < NOW() - INTERVAL ? SECOND
+        AND NOT EXISTS (SELECT 1 FROM quiz_sessions qs WHERE qs.user_id = u.id)
+        AND NOT EXISTS (SELECT 1 FROM room_participants rp WHERE rp.user_id = u.id)
+      LIMIT 100`,
     [GUEST_TTL_SECONDS]
   );
-  for (const row of rows) await deleteGuest(row.id, GUEST_TTL_SECONDS);
+  for (const row of rows) {
+    await transaction(async (connection) => {
+      const [users] = await connection.execute(
+        `SELECT id FROM users
+          WHERE id = ? AND is_guest = 1
+            AND last_active_at < NOW() - INTERVAL ? SECOND
+          LIMIT 1 FOR UPDATE`,
+        [row.id, GUEST_TTL_SECONDS]
+      );
+      if (!users.length || await hasSavedActivity(connection, row.id)) return;
+      await deleteGuestData(connection, row.id);
+    });
+  }
 }
 

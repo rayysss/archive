@@ -11,7 +11,7 @@ Demo resmi berjalan di **http://localhost:3001** (panel admin di **/admin**).
 **Untuk mahasiswa**
 
 - Mahasiswa langsung masuk dengan **nama saja** melalui sesi sementara tanpa akun atau kata sandi.
-- Profil dan aktivitas sesi tamu dihapus saat keluar, atau paling lambat 60 detik setelah heartbeat berhenti (misalnya tab ditutup atau koneksi terputus). Kuis dan data chat milik sesi tersebut ikut dihapus.
+- Nama disimpan sebagai kunci huruf kecil dengan tanda hubung (contoh `Naufal Rais` menjadi `naufal-rais`). Masukkan nama yang sama untuk memulihkan riwayat kuis dan ruang belajar setelah logout atau sesi kedaluwarsa.
 - Perpustakaan materi dengan filter bertingkat (prodi → semester → mata kuliah → pertemuan) dan pencarian.
 - Halaman materi: cheat sheet 5 menit, modul lengkap ber-Markdown, dan unduhan lampiran PDF asli.
 - Kuis adaptif 3/5/10 soal sesuai level (pemula, menengah, lanjut) dan fokus belajar.
@@ -292,7 +292,7 @@ Checklist sebelum tampil:
 - Semua query memakai parameter (`mysql2`), sehingga aman dari SQL injection.
 - Semua POST memakai CSRF token (form dan fetch API).
 - Markdown disanitasi sebelum dirender; tautan eksternal memakai `rel="noopener noreferrer"`.
-- Sesi mahasiswa memakai cookie sementara dan heartbeat; profil tamu yang tidak aktif dibersihkan otomatis.
+- Sesi browser memakai cookie sementara dan heartbeat; profil tanpa kuis atau ruang belajar dibersihkan setelah tidak aktif.
 - Upload PDF divalidasi berlapis: ekstensi, MIME, ukuran maksimal 5 MB, dan magic bytes `%PDF-`. File ditahan di memori sampai CSRF lolos, disimpan dengan nama acak, dan dihapus bila penyimpanan database gagal.
 - Login admin memakai perbandingan `timingSafeEqual`, rate limit 12 percobaan / 10 menit, dan sesi yang di-regenerate saat login.
 - Halaman error tidak bergantung pada data middleware; jika render gagal, tersedia fallback HTML statis.

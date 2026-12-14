@@ -33,8 +33,9 @@ export async function touchGuest(userId) {
 async function hasSavedActivity(connection, userId) {
   const [rows] = await connection.execute(
     `SELECT EXISTS (SELECT 1 FROM quiz_sessions WHERE user_id = ?) OR
-            EXISTS (SELECT 1 FROM room_participants WHERE user_id = ?) AS has_activity`,
-    [userId, userId]
+            EXISTS (SELECT 1 FROM room_participants WHERE user_id = ?) OR
+            EXISTS (SELECT 1 FROM chat_messages WHERE sender_id = ?) AS has_activity`,
+    [userId, userId, userId]
   );
   return Boolean(rows[0]?.has_activity);
 }
@@ -94,6 +95,7 @@ export async function deleteExpiredGuests() {
         AND u.last_active_at < NOW() - INTERVAL ? SECOND
         AND NOT EXISTS (SELECT 1 FROM quiz_sessions qs WHERE qs.user_id = u.id)
         AND NOT EXISTS (SELECT 1 FROM room_participants rp WHERE rp.user_id = u.id)
+        AND NOT EXISTS (SELECT 1 FROM chat_messages cm WHERE cm.sender_id = u.id)
       LIMIT 100`,
     [GUEST_TTL_SECONDS]
   );

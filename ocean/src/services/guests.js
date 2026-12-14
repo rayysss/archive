@@ -1,4 +1,4 @@
-import { execute, query, transaction } from '../config/database.js';
+import { execute, one, query, transaction } from '../config/database.js';
 import { assert } from '../utils/errors.js';
 
 const GUEST_TTL_SECONDS = 60;
@@ -17,6 +17,38 @@ export function normalizeGuestName(value) {
 
 export async function createGuest(name) {
   const key = normalizeGuestName(name);
+
+  const existing = await one('SELECT id FROM users WHERE guest_key = ? LIMIT 1', [key]);
+  if (existing) {
+    await touchGuest(existing.id);
+    const stillExists = await one('SELECT id FROM users WHERE id = ? AND guest_key = ? LIMIT 1', [existing.id, key]);
+    if (stillExists) return { id: existing.id, name: key, major: null, semester: null };
+  }
+
+  const legacy = await one(
+    `SELECT id FROM users
+      WHERE is_guest = 1 AND guest_key IS NULL
+        AND LOWER(REPLACE(TRIM(name), ' ', '-')) = ?
+      ORDER BY last_active_at DESC, id DESC
+      LIMIT 1`,
+    [key]
+  );
+
+  if (legacy) {
+    try {
+      const updated = await execute(
+        `UPDATE users SET name = ?, guest_key = ?, last_active_at = NOW()
+          WHERE id = ? AND is_guest = 1 AND guest_key IS NULL`,
+        [key, key, legacy.id]
+      );
+      if (updated.affectedRows) {
+        return { id: legacy.id, name: key, major: null, semester: null };
+      }
+    } catch (error) {
+      if (error?.code !== 'ER_DUP_ENTRY') throw error;
+    }
+  }
+
   const result = await execute(
     `INSERT INTO users (name, guest_key, faculty, major, semester, is_guest, last_active_at)
      VALUES (?, ?, NULL, NULL, NULL, 1, NOW())
